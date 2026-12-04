@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wrapped_stats.schema.json",
+  "title": "Chess Wrapped stats payload",
+  "description": "What the backend returns for one player's Wrapped. The web slides and the video render only from this. A slide that is null must be skipped.",
+  "type": "object",
+  "required": ["contract_version", "generated_at", "player", "thresholds", "slides"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "player": {
+      "type": "object",
+      "required": ["username", "timezone", "year", "first_game_date", "last_game_date"],
+      "additionalProperties": false,
+      "properties": {
+        "username": { "type": "string", "description": "Lowercase Chess.com username" },
+        "timezone": { "type": "string", "description": "IANA timezone all local times use" },
+        "year": { "type": "integer" },
+        "first_game_date": { "$ref": "#/$defs/nullable_date" },
+        "last_game_date": { "$ref": "#/$defs/nullable_date" }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "description": "The cut-offs that decide whether a slide is null. Informational.",
+      "additionalProperties": { "type": "number" }
+    },
+    "slides": {
+      "description": "null = the player has no games this year.",
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/slides" }]
+    }
+  },
+
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "nullable_date": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+    "time_class": { "enum": ["bullet", "blitz", "rapid", "daily"] },
+    "share": { "type": "number", "minimum": 0, "maximum": 1 },
+    "nullable_share": { "anyOf": [{ "$ref": "#/$defs/share" }, { "type": "null" }] },
+
+    "rate": {
+      "type": "object",
+      "required": ["games", "wins", "losses", "draws", "win_rate"],
+      "properties": {
+        "games": { "type": "integer", "minimum": 0 },
+        "wins": { "type": "integer", "minimum": 0 },
+        "losses": { "type": "integer", "minimum": 0 },
+        "draws": { "type": "integer", "minimum": 0 },
+        "win_rate": { "$ref": "#/$defs/nullable_share", "description": "wins / games; null when games = 0" }
+      }
+    },
+
+    "opening": {
+      "description": "An opening family with the player's record in it.",
+      "allOf": [
+        { "$ref": "#/$defs/rate" },
+        {
+          "type": "object",
+          "required": ["family", "top_line"],
+          "properties": {
+            "family": { "type": "string", "examples": ["French Defense"] },
+            "top_line": { "type": "string", "description": "Most played full name in that family", "examples": ["French Defense: Knight Variation"] }
+          }
+        }
+      ]
+    },
+
+    "game_ref": {
+      "description": "A single game, enough to show a board and link out.",
+      "type": "object",
+      "required": ["game_url", "date", "time_class", "color", "opponent", "rating", "opponent_rating", "final_fen"],
+      "properties": {
+        "game_url": { "type": "string", "format": "uri" },
+        "date": { "$ref": "#/$defs/date" },
+        "time_class": { "$ref": "#/$defs/time_class" },
+        "color": { "enum": ["white", "black"] },
+        "opponent": { "type": "string" },
+        "rating": { "type": "integer" },
+        "opponent_rating": { "type": "integer" },
+        "final_fen": { "type": "string", "description": "Final position, for drawing the board" }
+      }
+    },
+
+    "streak": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["length", "start_date", "end_date"],
+          "additionalProperties": false,
+          "properties": {
+            "length": { "type": "integer", "minimum": 1 },
+            "start_date": { "$ref": "#/$defs/date" },
+            "end_date": { "$ref": "#/$defs/date" }
+          }
+        }
+      ]
+    },
+
+    "endings": {
+      "type": "object",
+      "required": ["checkmate", "resignation", "timeout", "abandonment", "other"],
+      "additionalProperties": false,
+      "properties": {
+        "checkmate": { "type": "integer", "minimum": 0 },
+        "resignation": { "type": "integer", "minimum": 0 },
+        "timeout": { "type": "integer", "minimum": 0 },
+        "abandonment": { "type": "integer", "minimum": 0 },
+        "other": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "slides": {
+      "type": "object",
+      "required": [
+        "intro", "formats", "record", "rating_journey", "signature_openings",
+        "best_and_worst_openings", "when_you_play", "streaks", "giant_slayer",
+        "rival", "how_games_end", "clutch", "accuracy", "persona"
+      ],
+      "additionalProperties": false,
+      "properties": {
+
+        "intro": {
+          "description": "Always present when slides is not null.",
+          "type": "object",
+          "required": ["games_played", "hours_played", "days_played", "busiest_day"],
+          "additionalProperties": false,
+          "properties": {
+            "games_played": { "type": "integer", "minimum": 1 },
+            "hours_played": { "type": "number", "minimum": 0, "description": "Bullet/blitz/rapid only; daily games excluded" },
+            "days_played": { "type": "integer", "minimum": 1 },
+            "busiest_day": {
+              "type": "object",
+              "required": ["date", "games"],
+              "properties": { "date": { "$ref": "#/$defs/date" }, "games": { "type": "integer" } }
+            }
+          }
+        },
+
+        "formats": {
+          "description": "Always present when slides is not null.",
+          "type": "object",
+          "required": ["by_time_class", "favourite_time_class", "favourite_time_control"],
+          "additionalProperties": false,
+          "properties": {
+            "by_time_class": {
+              "type": "array",
+              "description": "Sorted by games, most first",
+              "items": {
+                "type": "object",
+                "required": ["time_class", "games", "share"],
+                "properties": {
+                  "time_class": { "$ref": "#/$defs/time_class" },
+                  "games": { "type": "integer" },
+                  "share": { "$ref": "#/$defs/share" }
+                }
+              }
+            },
+            "favourite_time_class": { "$ref": "#/$defs/time_class" },
+            "favourite_time_control": {
+              "type": "object",
+              "required": ["label", "time_class", "games"],
+              "properties": {
+                "label": { "type": "string", "examples": ["2|1", "10", "3 day"] },
+                "time_class": { "$ref": "#/$defs/time_class" },
+                "games": { "type": "integer" }
+              }
+            }
+          }
+        },
+
+        "record": {
+          "description": "Always present when slides is not null.",
+          "type": "object",
+          "required": ["overall", "as_white", "as_black"],
+          "additionalProperties": false,
+          "properties": {
+            "overall": { "$ref": "#/$defs/rate" },
+            "as_white": { "$ref": "#/$defs/rate" },
+            "as_black": { "$ref": "#/$defs/rate" }
+          }
+        },
+
+        "rating_journey": {
+          "description": "Rated games only. One entry per time class with >= rating_min_games. Null if none qualify.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["main_time_class", "by_time_class"],
+              "additionalProperties": false,
+              "properties": {
+                "main_time_class": { "$ref": "#/$defs/time_class" },
+                "by_time_class": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["time_class", "games", "start_rating", "end_rating", "change", "peak", "low", "series"],
+                    "properties": {
+                      "time_class": { "$ref": "#/$defs/time_class" },
+                      "games": { "type": "integer" },
+                      "start_rating": { "type": "integer" },
+                      "end_rating": { "type": "integer" },
+                      "change": { "type": "integer" },
+                      "peak": {
+                        "type": "object",
+                        "required": ["rating", "date"],
+                        "properties": { "rating": { "type": "integer" }, "date": { "$ref": "#/$defs/date" } }
+                      },
+                      "low": { "type": "integer" },
+                      "series": {
+                        "type": "array",
+                        "description": "End-of-day rating, at most rating_series_max_points points, last day always included",
+                        "items": {
+                          "type": "object",
+                          "required": ["date", "rating"],
+                          "properties": { "date": { "$ref": "#/$defs/date" }, "rating": { "type": "integer" } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+
+        "signature_openings": {
+          "description": "Most played opening family as White and as Black.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["as_white", "as_black"],
+              "additionalProperties": false,
+              "properties": {
+                "as_white": { "anyOf": [{ "$ref": "#/$defs/opening" }, { "type": "null" }] },
+                "as_black": { "anyOf": [{ "$ref": "#/$defs/opening" }, { "type": "null" }] }
+              }
+            }
+          ]
+        },
+
+        "best_and_worst_openings": {
+          "description": "By win rate among families with >= min_games. Null if fewer than 2 qualify.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["min_games", "best", "worst"],
+              "additionalProperties": false,
+              "properties": {
+                "min_games": { "type": "integer" },
+                "best": { "$ref": "#/$defs/opening" },
+                "worst": { "$ref": "#/$defs/opening" }
+              }
+            }
+          ]
+        },
+
+        "when_you_play": {
+          "description": "All hours and days in the player's timezone.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["games_by_hour", "games_by_weekday", "favourite_hour", "favourite_weekday", "night_owl_share", "best_hour"],
+              "additionalProperties": false,
+              "properties": {
+                "games_by_hour": { "type": "array", "items": { "type": "integer" }, "minItems": 24, "maxItems": 24, "description": "Index 0 = midnight" },
+                "games_by_weekday": { "type": "array", "items": { "type": "integer" }, "minItems": 7, "maxItems": 7, "description": "Index 0 = Monday" },
+                "favourite_hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+                "favourite_weekday": { "type": "integer", "minimum": 1, "maximum": 7, "description": "ISO: 1 = Monday, 7 = Sunday" },
+                "night_owl_share": { "$ref": "#/$defs/share", "description": "Share of games ending 22:00-03:59" },
+                "best_hour": {
+                  "description": "Hour with the highest win rate, among hours with >= best_hour_min_games",
+                  "anyOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "required": ["hour", "games", "win_rate"],
+                      "properties": {
+                        "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+                        "games": { "type": "integer" },
+                        "win_rate": { "$ref": "#/$defs/share" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+
+        "streaks": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["longest_win_streak", "longest_loss_streak", "tilt"],
+              "additionalProperties": false,
+              "properties": {
+                "longest_win_streak": { "$ref": "#/$defs/streak" },
+                "longest_loss_streak": { "$ref": "#/$defs/streak" },
+                "tilt": {
+                  "description": "Win rate on the next game in the same session (gap <= tilt_session_gap_minutes). Null if either side has < tilt_min_pairs games.",
+                  "anyOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "required": ["win_rate_after_win", "win_rate_after_loss", "games_after_win", "games_after_loss", "tilt_gap"],
+                      "properties": {
+                        "win_rate_after_win": { "$ref": "#/$defs/share" },
+                        "win_rate_after_loss": { "$ref": "#/$defs/share" },
+                        "games_after_win": { "type": "integer" },
+                        "games_after_loss": { "type": "integer" },
+                        "tilt_gap": { "type": "number", "description": "after_win - after_loss. Positive = plays worse after a loss (tilts). Negative = bounces back." }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+
+        "giant_slayer": {
+          "description": "Biggest rating gap beaten (>= giant_slayer_min_gap). Null if none.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/game_ref" },
+                { "type": "object", "required": ["rating_gap"], "properties": { "rating_gap": { "type": "integer", "minimum": 1 } } }
+              ]
+            }
+          ]
+        },
+
+        "rival": {
+          "description": "Most-played opponent, >= rival_min_games. Null if nobody qualifies.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/rate" },
+                { "type": "object", "required": ["opponent"], "properties": { "opponent": { "type": "string" } } }
+              ]
+            }
+          ]
+        },
+
+        "how_games_end": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["wins_by", "losses_by", "draws_by"],
+              "additionalProperties": false,
+              "properties": {
+                "wins_by": { "$ref": "#/$defs/endings", "description": "How the opponent lost. wins_by.timeout = opponents you flagged." },
+                "losses_by": { "$ref": "#/$defs/endings" },
+                "draws_by": {
+                  "type": "object",
+                  "description": "Raw Chess.com draw codes -> count, e.g. repetition, stalemate, agreed",
+                  "additionalProperties": { "type": "integer" }
+                }
+              }
+            }
+          ]
+        },
+
+        "clutch": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["clutch_seconds", "clutch_wins", "closest_call", "fastest_checkmate", "longest_game"],
+              "additionalProperties": false,
+              "properties": {
+                "clutch_seconds": { "type": "number" },
+                "clutch_wins": { "type": "integer", "description": "Live wins with < clutch_seconds left on your clock" },
+                "closest_call": {
+                  "anyOf": [
+                    { "type": "null" },
+                    { "allOf": [{ "$ref": "#/$defs/game_ref" }, { "type": "object", "required": ["clock_left_secs"], "properties": { "clock_left_secs": { "type": "number" } } }] }
+                  ]
+                },
+                "fastest_checkmate": {
+                  "anyOf": [
+                    { "type": "null" },
+                    { "allOf": [{ "$ref": "#/$defs/game_ref" }, { "type": "object", "required": ["moves"], "properties": { "moves": { "type": "integer" } } }] }
+                  ]
+                },
+                "longest_game": {
+                  "anyOf": [
+                    { "type": "null" },
+                    { "allOf": [{ "$ref": "#/$defs/game_ref" }, { "type": "object", "required": ["moves"], "properties": { "moves": { "type": "integer" } } }] }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+
+        "accuracy": {
+          "description": "Only games the player had reviewed carry accuracy. Null if < accuracy_min_reviewed.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["reviewed_games", "average", "best"],
+              "additionalProperties": false,
+              "properties": {
+                "reviewed_games": { "type": "integer" },
+                "average": { "type": "number", "minimum": 0, "maximum": 100 },
+                "best": { "allOf": [{ "$ref": "#/$defs/game_ref" }, { "type": "object", "required": ["accuracy"], "properties": { "accuracy": { "type": "number" } } }] }
+              }
+            }
+          ]
+        },
+
+        "persona": {
+          "description": "Closing card. First matching rule wins; traits lists every rule that matched.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["key", "title", "tagline", "traits"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "enum": ["speed_demon", "night_owl", "specialist", "giant_slayer", "grinder", "all_rounder"] },
+                "title": { "type": "string" },
+                "tagline": { "type": "string" },
+                "traits": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

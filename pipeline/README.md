@@ -15,11 +15,13 @@ chess_pipeline/
   openings.py      name openings by matching moves against data/openings.csv
   transform.py     stage games (Python) -> star schema (DuckDB SQL)
   storage.py       local folder or gs:// bucket, per-user month partitions
+  stats.py         fact_games -> Wrapped payload (see contracts/)
   sql/
     fact_games.sql one row per (game_url, username)
     dim_results.sql
     dim_date.sql
   data/openings.csv
+contracts/         Wrapped data contract: schema, TS types, examples, CONTRACT.md
 run_local.py       run against saved archive files
 tests/             pytest, against dev_files/Data/2024-01
 ```

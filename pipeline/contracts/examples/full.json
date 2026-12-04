@@ -1,0 +1,503 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-04T08:56:26+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos",
+    "year": 2024,
+    "first_game_date": "2024-01-01",
+    "last_game_date": "2024-02-01"
+  },
+  "thresholds": {
+    "min_games_total": 10,
+    "rating_min_games": 10,
+    "opening_min_games": 10,
+    "best_hour_min_games": 20,
+    "tilt_min_pairs": 20,
+    "tilt_session_gap_minutes": 15,
+    "giant_slayer_min_gap": 50,
+    "rival_min_games": 3,
+    "clutch_seconds": 5,
+    "accuracy_min_reviewed": 10,
+    "rating_series_max_points": 60
+  },
+  "slides": {
+    "intro": {
+      "games_played": 514,
+      "hours_played": 60.8,
+      "days_played": 29,
+      "busiest_day": {
+        "date": "2024-01-03",
+        "games": 56
+      }
+    },
+    "formats": {
+      "by_time_class": [
+        {
+          "time_class": "bullet",
+          "games": 283,
+          "share": 0.5506
+        },
+        {
+          "time_class": "rapid",
+          "games": 143,
+          "share": 0.2782
+        },
+        {
+          "time_class": "blitz",
+          "games": 88,
+          "share": 0.1712
+        }
+      ],
+      "favourite_time_class": "bullet",
+      "favourite_time_control": {
+        "label": "2|1",
+        "time_class": "bullet",
+        "games": 283
+      }
+    },
+    "record": {
+      "overall": {
+        "games": 514,
+        "wins": 271,
+        "losses": 239,
+        "draws": 4,
+        "win_rate": 0.5272
+      },
+      "as_white": {
+        "games": 257,
+        "wins": 145,
+        "losses": 112,
+        "draws": 0,
+        "win_rate": 0.5642
+      },
+      "as_black": {
+        "games": 257,
+        "wins": 126,
+        "losses": 127,
+        "draws": 4,
+        "win_rate": 0.4903
+      }
+    },
+    "rating_journey": {
+      "main_time_class": "bullet",
+      "by_time_class": [
+        {
+          "time_class": "bullet",
+          "games": 283,
+          "start_rating": 513,
+          "end_rating": 574,
+          "change": 61,
+          "peak": {
+            "rating": 612,
+            "date": "2024-01-29"
+          },
+          "low": 464,
+          "series": [
+            {
+              "date": "2024-01-01",
+              "rating": 500
+            },
+            {
+              "date": "2024-01-02",
+              "rating": 500
+            },
+            {
+              "date": "2024-01-03",
+              "rating": 523
+            },
+            {
+              "date": "2024-01-05",
+              "rating": 502
+            },
+            {
+              "date": "2024-01-13",
+              "rating": 510
+            },
+            {
+              "date": "2024-01-14",
+              "rating": 504
+            },
+            {
+              "date": "2024-01-19",
+              "rating": 465
+            },
+            {
+              "date": "2024-01-20",
+              "rating": 539
+            },
+            {
+              "date": "2024-01-21",
+              "rating": 495
+            },
+            {
+              "date": "2024-01-22",
+              "rating": 519
+            },
+            {
+              "date": "2024-01-23",
+              "rating": 526
+            },
+            {
+              "date": "2024-01-24",
+              "rating": 563
+            },
+            {
+              "date": "2024-01-25",
+              "rating": 600
+            },
+            {
+              "date": "2024-01-27",
+              "rating": 592
+            },
+            {
+              "date": "2024-01-29",
+              "rating": 582
+            },
+            {
+              "date": "2024-01-31",
+              "rating": 574
+            }
+          ]
+        },
+        {
+          "time_class": "rapid",
+          "games": 143,
+          "start_rating": 1111,
+          "end_rating": 1330,
+          "change": 219,
+          "peak": {
+            "rating": 1343,
+            "date": "2024-01-30"
+          },
+          "low": 1111,
+          "series": [
+            {
+              "date": "2024-01-02",
+              "rating": 1119
+            },
+            {
+              "date": "2024-01-05",
+              "rating": 1147
+            },
+            {
+              "date": "2024-01-06",
+              "rating": 1136
+            },
+            {
+              "date": "2024-01-14",
+              "rating": 1153
+            },
+            {
+              "date": "2024-01-15",
+              "rating": 1167
+            },
+            {
+              "date": "2024-01-16",
+              "rating": 1171
+            },
+            {
+              "date": "2024-01-17",
+              "rating": 1226
+            },
+            {
+              "date": "2024-01-25",
+              "rating": 1257
+            },
+            {
+              "date": "2024-01-26",
+              "rating": 1301
+            },
+            {
+              "date": "2024-01-27",
+              "rating": 1318
+            },
+            {
+              "date": "2024-01-30",
+              "rating": 1309
+            },
+            {
+              "date": "2024-01-31",
+              "rating": 1310
+            },
+            {
+              "date": "2024-02-01",
+              "rating": 1330
+            }
+          ]
+        },
+        {
+          "time_class": "blitz",
+          "games": 88,
+          "start_rating": 927,
+          "end_rating": 895,
+          "change": -32,
+          "peak": {
+            "rating": 974,
+            "date": "2024-01-02"
+          },
+          "low": 895,
+          "series": [
+            {
+              "date": "2024-01-02",
+              "rating": 932
+            },
+            {
+              "date": "2024-01-03",
+              "rating": 930
+            },
+            {
+              "date": "2024-01-06",
+              "rating": 939
+            },
+            {
+              "date": "2024-01-07",
+              "rating": 929
+            },
+            {
+              "date": "2024-01-08",
+              "rating": 938
+            },
+            {
+              "date": "2024-01-10",
+              "rating": 951
+            },
+            {
+              "date": "2024-01-11",
+              "rating": 943
+            },
+            {
+              "date": "2024-01-12",
+              "rating": 940
+            },
+            {
+              "date": "2024-01-13",
+              "rating": 948
+            },
+            {
+              "date": "2024-01-14",
+              "rating": 950
+            },
+            {
+              "date": "2024-01-17",
+              "rating": 924
+            },
+            {
+              "date": "2024-01-18",
+              "rating": 906
+            },
+            {
+              "date": "2024-01-19",
+              "rating": 895
+            }
+          ]
+        }
+      ]
+    },
+    "signature_openings": {
+      "as_white": {
+        "family": "Scotch Game",
+        "top_line": "Scotch Game",
+        "games": 66,
+        "wins": 39,
+        "losses": 27,
+        "draws": 0,
+        "win_rate": 0.5909
+      },
+      "as_black": {
+        "family": "French Defense",
+        "top_line": "French Defense: Knight Variation",
+        "games": 165,
+        "wins": 78,
+        "losses": 85,
+        "draws": 2,
+        "win_rate": 0.4727
+      }
+    },
+    "best_and_worst_openings": {
+      "min_games": 10,
+      "best": {
+        "family": "Philidor Defense",
+        "top_line": "Philidor Defense: Morphy Gambit",
+        "games": 21,
+        "wins": 17,
+        "losses": 4,
+        "draws": 0,
+        "win_rate": 0.8095
+      },
+      "worst": {
+        "family": "Caro-Kann Defense",
+        "top_line": "Caro-Kann Defense",
+        "games": 23,
+        "wins": 9,
+        "losses": 14,
+        "draws": 0,
+        "win_rate": 0.3913
+      }
+    },
+    "when_you_play": {
+      "games_by_hour": [
+        14,
+        0,
+        0,
+        0,
+        0,
+        5,
+        6,
+        20,
+        29,
+        59,
+        45,
+        43,
+        52,
+        30,
+        24,
+        33,
+        5,
+        9,
+        17,
+        33,
+        30,
+        36,
+        11,
+        13
+      ],
+      "games_by_weekday": [
+        74,
+        71,
+        106,
+        61,
+        45,
+        76,
+        81
+      ],
+      "favourite_hour": 9,
+      "favourite_weekday": 3,
+      "night_owl_share": 0.0739,
+      "best_hour": {
+        "hour": 13,
+        "games": 30,
+        "win_rate": 0.7
+      }
+    },
+    "streaks": {
+      "longest_win_streak": {
+        "length": 6,
+        "start_date": "2024-01-26",
+        "end_date": "2024-01-27"
+      },
+      "longest_loss_streak": {
+        "length": 7,
+        "start_date": "2024-01-14",
+        "end_date": "2024-01-14"
+      },
+      "tilt": {
+        "win_rate_after_win": 0.4796,
+        "win_rate_after_loss": 0.5692,
+        "games_after_win": 221,
+        "games_after_loss": 195,
+        "tilt_gap": -0.0896
+      }
+    },
+    "giant_slayer": {
+      "game_url": "https://www.chess.com/game/live/99657167941",
+      "date": "2024-01-22",
+      "time_class": "bullet",
+      "color": "black",
+      "opponent": "Elwakka",
+      "rating": 517,
+      "opponent_rating": 870,
+      "final_fen": "r1bqr1k1/pppp1ppp/2n5/8/1bP5/2n1QN2/PP2BPPP/R1B1K2R w KQ -",
+      "rating_gap": 353
+    },
+    "rival": {
+      "opponent": "fulvio-cuba",
+      "games": 3,
+      "wins": 3,
+      "losses": 0,
+      "draws": 0,
+      "win_rate": 1.0
+    },
+    "how_games_end": {
+      "wins_by": {
+        "checkmate": 84,
+        "resignation": 111,
+        "timeout": 62,
+        "abandonment": 14,
+        "other": 0
+      },
+      "losses_by": {
+        "checkmate": 28,
+        "resignation": 84,
+        "timeout": 117,
+        "abandonment": 10,
+        "other": 0
+      },
+      "draws_by": {
+        "insufficient": 1,
+        "repetition": 2,
+        "stalemate": 1
+      }
+    },
+    "clutch": {
+      "clutch_seconds": 5,
+      "clutch_wins": 20,
+      "closest_call": {
+        "game_url": "https://www.chess.com/game/live/99481984181",
+        "date": "2024-01-20",
+        "time_class": "bullet",
+        "color": "black",
+        "opponent": "Baks2020",
+        "rating": 536,
+        "opponent_rating": 525,
+        "final_fen": "r1b1k2r/p1p1b1Q1/1p3p2/3p4/3P4/8/PPP2PPq/RNB1R1K1 w - -",
+        "clock_left_secs": 1.1
+      },
+      "fastest_checkmate": {
+        "game_url": "https://www.chess.com/game/live/97976393931",
+        "date": "2024-01-03",
+        "time_class": "blitz",
+        "color": "white",
+        "opponent": "dwalker100k",
+        "rating": 941,
+        "opponent_rating": 1024,
+        "final_fen": "r2qk2r/2pnpQbp/p2p2p1/1p4N1/3P4/2P1B3/PP3PPP/R4RK1 b kq -",
+        "moves": 13
+      },
+      "longest_game": {
+        "game_url": "https://www.chess.com/game/live/99933726953",
+        "date": "2024-01-25",
+        "time_class": "rapid",
+        "color": "black",
+        "opponent": "Swami99444",
+        "rating": 1268,
+        "opponent_rating": 1267,
+        "final_fen": "5q1K/q7/8/6k1/8/8/8/8 w - -",
+        "moves": 72
+      }
+    },
+    "accuracy": {
+      "reviewed_games": 37,
+      "average": 70.1,
+      "best": {
+        "game_url": "https://www.chess.com/game/live/99996750837",
+        "date": "2024-01-26",
+        "time_class": "rapid",
+        "color": "white",
+        "opponent": "125ed",
+        "rating": 1236,
+        "opponent_rating": 1194,
+        "final_fen": "1Q3qk1/5p1p/p5p1/3p4/4n3/1P5P/P4PP1/3RR1K1 w - -",
+        "accuracy": 91.3
+      }
+    },
+    "persona": {
+      "key": "speed_demon",
+      "title": "The Speed Demon",
+      "tagline": "Bullet is your native language.",
+      "traits": [
+        "speed_demon"
+      ]
+    }
+  }
+}
