@@ -1,0 +1,25 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-04T08:56:27+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos",
+    "year": 2025,
+    "first_game_date": null,
+    "last_game_date": null
+  },
+  "thresholds": {
+    "min_games_total": 10,
+    "rating_min_games": 10,
+    "opening_min_games": 10,
+    "best_hour_min_games": 20,
+    "tilt_min_pairs": 20,
+    "tilt_session_gap_minutes": 15,
+    "giant_slayer_min_gap": 50,
+    "rival_min_games": 3,
+    "clutch_seconds": 5,
+    "accuracy_min_reviewed": 10,
+    "rating_series_max_points": 60
+  },
+  "slides": null
+}

@@ -1,0 +1,4 @@
+duckdb==2.0.1
+pyarrow==26.0.1
+pytest>=8
+jsonschema>=4.20

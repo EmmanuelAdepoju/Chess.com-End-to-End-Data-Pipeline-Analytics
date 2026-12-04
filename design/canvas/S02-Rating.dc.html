@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slide 2: rating journey</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; box-sizing: border-box; background: #101114; color: #F3EFE6; font-family: Inter, sans-serif; display: flex; flex-direction: column; padding: 20px 28px 32px; overflow: hidden">
+<div style="display: flex; gap: 4px" aria-hidden="true">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<div style="flex: 1; height: 3px; border-radius: 2px; background: {{ b.bg }}"></div>
+</sc-for>
+</div>
+<div style="margin-top: 14px; font-size: 13px; color: #A9ADBA">Rating journey</div>
+<div style="margin-top: 48px; font-size: 18px; color: #C9CCD6">Your biggest climb was in rapid</div>
+<div style="display: flex; align-items: baseline; gap: 12px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 96px; line-height: 1; letter-spacing: -0.04em; color: {{ accent }}">+219</div>
+<div style="font-size: 16px; color: #C9CCD6">points</div>
+</div>
+<div style="margin-top: 6px; font-size: 15px; color: #C9CCD6">1111 → 1330 · peak 1343 on 30 January</div>
+<svg width="349" height="170" viewBox="0 0 349 170" style="margin-top: 28px" role="img" aria-label="Rapid rating rising from 1119 to 1330 over January">
+<line x1="0" y1="168" x2="349" y2="168" stroke="#343743" stroke-width="1"></line>
+<polyline points="{{ line }}" fill="none" stroke="{{ accent }}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle cx="{{ endX }}" cy="{{ endY }}" r="6" fill="{{ accent }}"></circle>
+</svg>
+<div style="margin-top: 28px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; background: #1A1C22; border-radius: 12px; padding: 14px 16px">
+<div style="font-size: 15px">Bullet <span style="color: #A9ADBA">· 283 games</span></div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #7C9CFF">513 → 574 · +61</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; background: #1A1C22; border-radius: 12px; padding: 14px 16px">
+<div style="font-size: 15px">Blitz <span style="color: #A9ADBA">· 88 games</span></div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #A9ADBA">927 → 895 · −32</div>
+</div>
+</div>
+<div style="margin-top: auto; font-size: 12px; color: #8E92A0">slides.rating_journey · hero = time class with the biggest change</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FFB547","options":["#FFB547","#7C9CFF","#5FD3A3"]},"step":{"editor":"int","default":2,"min":1,"max":6},"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.props.step ?? 2;
+    const bars = Array.from({ length: 6 }, (_, i) => ({ bg: i < step ? '#F3EFE6' : '#343743' }));
+    const series = [1119, 1147, 1136, 1153, 1167, 1171, 1226, 1257, 1301, 1318, 1309, 1310, 1330];
+    const lo = 1100, hi = 1350, w = 349, h = 160;
+    const pts = series.map((r, i) => [ (i / (series.length - 1)) * (w - 8) + 4, 4 + (1 - (r - lo) / (hi - lo)) * h ]);
+    const last = pts[pts.length - 1];
+    return {
+      accent: this.props.accent ?? '#FFB547',
+      bars,
+      line: pts.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' '),
+      endX: last[0], endY: last[1],
+    };
+  }
+}
+</script>
+</body>
+</html>

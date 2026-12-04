@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slide 4: giant slayer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFB547}a:hover{color:#FFD08A}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; box-sizing: border-box; background: #101114; color: #F3EFE6; font-family: Inter, sans-serif; display: flex; flex-direction: column; padding: 20px 28px 32px; overflow: hidden">
+<div style="display: flex; gap: 4px" aria-hidden="true">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<div style="flex: 1; height: 3px; border-radius: 2px; background: {{ b.bg }}"></div>
+</sc-for>
+</div>
+<div style="margin-top: 14px; font-size: 13px; color: #A9ADBA">Giant slayer</div>
+<div style="margin-top: 24px; font-size: 18px; color: #C9CCD6">Your biggest upset</div>
+<div style="display: flex; align-items: baseline; gap: 10px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 1; letter-spacing: -0.04em; color: {{ accent }}">+353</div>
+<div style="font-size: 16px; color: #C9CCD6">rating gap</div>
+</div>
+<div style="margin-top: 8px; font-size: 15px; line-height: 1.45; color: #C9CCD6">You (517) beat Elwakka (870) with Black in bullet, 22 January.</div>
+<div style="margin-top: 16px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 304px; height: 304px; border-radius: 10px; overflow: hidden" role="img" aria-label="Final position of the game, from Black's side">
+<sc-for list="{{ squares }}" as="sq" hint-placeholder-count="64">
+<div style="background: {{ sq.bg }}; color: {{ sq.fg }}; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1">{{ sq.glyph }}</div>
+</sc-for>
+</div>
+<a href="https://www.chess.com/game/live/99657167941" style="margin-top: 14px; font-size: 14px; font-weight: 500">Replay the game</a>
+<div style="margin-top: auto; font-size: 12px; color: #8E92A0">slides.giant_slayer · board from final_fen, flipped by color</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FFB547","options":["#FFB547","#7C9CFF","#5FD3A3"]},"step":{"editor":"int","default":4,"min":1,"max":6},"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.props.step ?? 4;
+    const bars = Array.from({ length: 6 }, (_, i) => ({ bg: i < step ? '#F3EFE6' : '#343743' }));
+    const fen = 'r1bqr1k1/pppp1ppp/2n5/8/1bP5/2n1QN2/PP2BPPP/R1B1K2R';
+    const glyphs = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+    const cells = [];
+    fen.split('/').forEach((row) => {
+      for (const ch of row) {
+        if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) cells.push(null); }
+        else cells.push(ch);
+      }
+    });
+    const flip = true; // player had Black
+    const order = flip ? cells.slice().reverse() : cells;
+    const squares = order.map((p, i) => {
+      const r = Math.floor(i / 8), c = i % 8;
+      const light = (r + c) % 2 === 0;
+      return {
+        bg: light ? '#E9E4D8' : '#8A93A8',
+        glyph: p ? glyphs[p.toLowerCase()] : '',
+        fg: p && p === p.toUpperCase() ? '#FFFFFF' : '#15161A',
+      };
+    });
+    return { accent: this.props.accent ?? '#FFB547', bars, squares };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-04T08:56:27+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos",
+    "year": 2024,
+    "first_game_date": "2024-01-01",
+    "last_game_date": "2024-01-01"
+  },
+  "thresholds": {
+    "min_games_total": 10,
+    "rating_min_games": 10,
+    "opening_min_games": 10,
+    "best_hour_min_games": 20,
+    "tilt_min_pairs": 20,
+    "tilt_session_gap_minutes": 15,
+    "giant_slayer_min_gap": 50,
+    "rival_min_games": 3,
+    "clutch_seconds": 5,
+    "accuracy_min_reviewed": 10,
+    "rating_series_max_points": 60
+  },
+  "slides": {
+    "intro": {
+      "games_played": 6,
+      "hours_played": 0.3,
+      "days_played": 1,
+      "busiest_day": {
+        "date": "2024-01-01",
+        "games": 6
+      }
+    },
+    "formats": {
+      "by_time_class": [
+        {
+          "time_class": "bullet",
+          "games": 6,
+          "share": 1.0
+        }
+      ],
+      "favourite_time_class": "bullet",
+      "favourite_time_control": {
+        "label": "2|1",
+        "time_class": "bullet",
+        "games": 6
+      }
+    },
+    "record": {
+      "overall": {
+        "games": 6,
+        "wins": 2,
+        "losses": 4,
+        "draws": 0,
+        "win_rate": 0.3333
+      },
+      "as_white": {
+        "games": 2,
+        "wins": 1,
+        "losses": 1,
+        "draws": 0,
+        "win_rate": 0.5
+      },
+      "as_black": {
+        "games": 4,
+        "wins": 1,
+        "losses": 3,
+        "draws": 0,
+        "win_rate": 0.25
+      }
+    },
+    "rating_journey": null,
+    "signature_openings": null,
+    "best_and_worst_openings": null,
+    "when_you_play": null,
+    "streaks": null,
+    "giant_slayer": null,
+    "rival": null,
+    "how_games_end": null,
+    "clutch": null,
+    "accuracy": null,
+    "persona": null
+  }
+}

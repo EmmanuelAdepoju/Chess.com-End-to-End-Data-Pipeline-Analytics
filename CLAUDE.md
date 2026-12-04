@@ -1,0 +1,54 @@
+# Chess Wrapped (GCP rebuild of the Chess.com pipeline)
+
+A user types a Chess.com username, gets a "Wrapped" of their year (slides in the
+browser, later a downloadable 9:16 video), and can subscribe to a weekly email
+review. Owner: Emmanuel Adepoju. Full context, decisions and the go-live
+checklist: **docs/HANDOFF.md**. Read it before starting work.
+
+## Layout
+
+| Path | What | Status |
+|---|---|---|
+| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload | Built, 29 tests |
+| `pipeline/contracts/` | Wrapped data contract (JSON Schema, TS types, examples) | v1.0.0 |
+| `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
+| `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
+| `airflow/` | The old Airflow + Postgres pipeline | Reference only, don't extend |
+| `dev_files/Data/2024-01/games.json` | One real archive month (514 games) used by every test and example | Fixture |
+
+Not built yet: extract client, API, render worker, frontend, weekly job, infra.
+
+## Commands
+
+```bash
+cd pipeline && pip install -r requirements.txt && python -m pytest -q
+python pipeline/run_local.py --username rhythmbear1 --tz Africa/Lagos dev_files/Data/2024-01/games.json
+python pipeline/contracts/make_examples.py      # after changing stats.py
+cd video && npm install && npm run studio        # preview
+REMOTION_BROWSER=/usr/bin/google-chrome npm run render   # sandbox without Remotion's Chrome
+```
+
+## Rules
+
+- **The contract is the boundary.** Frontend and video read only the payload in
+  `pipeline/contracts/wrapped_stats.schema.json`. Change schema -> `stats.py` ->
+  `wrapped-stats.ts` -> regenerate examples, in that order, and bump the version
+  (new field = minor, rename/remove = major). Tests fail on drift.
+- **A null slide is skipped**, never shown empty. Thresholds live in `stats.THRESHOLDS`.
+- **Chess.com API:** requests strictly one at a time (parallel requests get 429),
+  honest `User-Agent` with contact email, retry with backoff on 429. Never scrape
+  chess.com HTML.
+- **Results:** `timeout` and `abandoned` are losses (the old pipeline counted them
+  as win/draw). `dim_results.sql` is the only mapping.
+- **Openings** come from matching moves against `pipeline/chess_pipeline/data/openings.csv`,
+  not from Chess.com's ECO URLs.
+- **Partitions** are keyed on the Chess.com archive month passed in, never derived
+  from `end_time_utc` (archives don't follow UTC months).
+- **Fact grain** is `(game_url, username)`. Dims are static; user jobs write only
+  their own `user=<u>/year=/month=` partition.
+- Times shown to users are local to the player's timezone (`end_time_local`).
+- DuckDB is pinned to 2.0.x: use `con.sql(..., params=...)` and `.to_arrow_table()`;
+  relations have no `fetchone()`.
+- Keep it simple: no Airflow, no dbt, no always-on database. Scale to zero.
+- Public site copy says "not affiliated with Chess.com"; don't use "Chess.com
+  Wrapped" as the product name.

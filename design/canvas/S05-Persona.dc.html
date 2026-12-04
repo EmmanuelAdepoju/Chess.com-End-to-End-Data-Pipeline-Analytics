@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slide 5: persona share card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; box-sizing: border-box; background: {{ accent }}; color: #1B1204; font-family: Inter, sans-serif; display: flex; flex-direction: column; padding: 20px 28px 28px; overflow: hidden">
+<div style="display: flex; gap: 4px" aria-hidden="true">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<div style="flex: 1; height: 3px; border-radius: 2px; background: {{ b.bg }}"></div>
+</sc-for>
+</div>
+<div style="margin-top: 14px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 500"><span>@rhythmbear1</span><span>Chess Wrapped 2024</span></div>
+<div style="margin-top: 40px; font-size: 18px; font-weight: 500">Your chess persona</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 58px; line-height: 0.98; letter-spacing: -0.03em">The Speed Demon</div>
+<div style="margin-top: 10px; font-size: 18px">Bullet is your native language.</div>
+<div style="margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #101114; color: #F3EFE6; border-radius: 14px; padding: 14px 16px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px">514</div>
+<div style="font-size: 13px; color: #A9ADBA">games</div>
+</div>
+<div style="background: #101114; color: #F3EFE6; border-radius: 14px; padding: 14px 16px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px">53%</div>
+<div style="font-size: 13px; color: #A9ADBA">win rate</div>
+</div>
+<div style="background: #101114; color: #F3EFE6; border-radius: 14px; padding: 14px 16px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px">+219</div>
+<div style="font-size: 13px; color: #A9ADBA">rapid rating</div>
+</div>
+<div style="background: #101114; color: #F3EFE6; border-radius: 14px; padding: 14px 16px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px">62</div>
+<div style="font-size: 13px; color: #A9ADBA">opponents flagged</div>
+</div>
+</div>
+<div style="margin-top: 10px; background: #101114; color: #F3EFE6; border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 13px; color: #A9ADBA">Signature opening</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">French Defense</div>
+</div>
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button type="button" style="height: 48px; border-radius: 12px; border: 0; background: #101114; color: #F3EFE6; font-family: Inter, sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Download video</button>
+<button type="button" style="height: 48px; border-radius: 12px; border: 2px solid #101114; background: transparent; color: #101114; font-family: Inter, sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Share</button>
+</div>
+<div style="margin-top: 12px; font-size: 12px; text-align: center">[YOUR DOMAIN] · not affiliated with Chess.com</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FFB547","options":["#FFB547","#7C9CFF","#5FD3A3"]},"step":{"editor":"int","default":6,"min":1,"max":6},"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.props.step ?? 6;
+    const bars = Array.from({ length: 6 }, (_, i) => ({ bg: i < step ? '#101114' : 'rgba(16,17,20,0.25)' }));
+    return { accent: this.props.accent ?? '#FFB547', bars };
+  }
+}
+</script>
+</body>
+</html>

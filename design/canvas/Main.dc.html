@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chess Wrapped landing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFB547}a:hover{color:#FFD08A}
+input::placeholder{color:#7D8190}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; box-sizing: border-box; background: #101114; color: #F3EFE6; font-family: Inter, sans-serif; display: flex; flex-direction: column; padding: 28px 28px 32px; gap: 0; overflow: hidden; position: relative">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.02em">Chess Wrapped</div>
+<div style="font-size: 12px; color: #A9ADBA">Unofficial · for Chess.com players</div>
+</div>
+<div style="margin-top: 32px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 104px; height: 104px; border-radius: 10px; overflow: hidden" aria-hidden="true">
+<sc-for list="{{ squares }}" as="sq" hint-placeholder-count="64">
+<div style="background: {{ sq.bg }}"></div>
+</sc-for>
+</div>
+<h1 style="margin: 24px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 1.02; letter-spacing: -0.02em">Your {{ year }} in chess, wrapped.</h1>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.5; color: #C9CCD6">Every game you played this year, turned into a 40-second video you can share.</p>
+<form style="margin-top: 24px; display: flex; flex-direction: column; gap: 10px">
+<label for="username" style="font-size: 13px; font-weight: 500; color: #C9CCD6">Chess.com username</label>
+<input id="username" type="text" placeholder="e.g. rhythmbear1" style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #343743; background: #1A1C22; color: #F3EFE6; padding: 0 16px; font-size: 16px; font-family: Inter, sans-serif">
+<button type="button" style="height: 52px; border-radius: 12px; border: 0; background: {{ accent }}; color: #1B1204; font-weight: 600; font-size: 16px; font-family: Inter, sans-serif; cursor: pointer">Wrap my year</button>
+</form>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #C9CCD6">
+<input type="checkbox" style="width: 20px; height: 20px; accent-color: #7C9CFF">
+Also email me a weekly review of my games
+</label>
+<div style="font-size: 12px; color: #8E92A0">Uses public game data only. No Chess.com login needed.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FFB547","options":["#FFB547","#7C9CFF","#5FD3A3"]},"year":{"editor":"int","default":2026},"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#FFB547';
+    const lit = new Set([10, 21, 27, 36, 45, 52]);
+    const squares = Array.from({ length: 64 }, (_, i) => {
+      const dark = (Math.floor(i / 8) + i) % 2 === 1;
+      return { bg: lit.has(i) ? accent : dark ? '#2A2C34' : '#1C1E24' };
+    });
+    return { accent, year: this.props.year ?? 2026, squares };
+  }
+}
+</script>
+</body>
+</html>
