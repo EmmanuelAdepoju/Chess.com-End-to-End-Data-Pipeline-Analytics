@@ -13,3 +13,16 @@ output "wrapped_bucket" {
 output "service_accounts" {
   value = { for k, sa in google_service_account.sa : k => sa.email }
 }
+
+output "api_url" {
+  value = google_cloud_run_v2_service.api.uri
+}
+
+output "github_wif_provider" {
+  description = "workload_identity_provider for google-github-actions/auth"
+  value       = google_iam_workload_identity_pool_provider.github.name
+}
+
+output "github_deployer_sa" {
+  value = google_service_account.deployer.email
+}

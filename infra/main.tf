@@ -7,9 +7,11 @@ locals {
     "cloudtasks.googleapis.com",
     "firestore.googleapis.com",
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com", # GitHub Actions: workload identity federation
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "storage.googleapis.com",
+    "sts.googleapis.com", # GitHub Actions: workload identity federation
   ]
 
   # One identity per workload; each gets only the roles it needs below.

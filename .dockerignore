@@ -1,0 +1,8 @@
+# Allowlist: only what api/Dockerfile copies.
+*
+!api/app
+!api/requirements.txt
+!pipeline/chess_pipeline
+!pipeline/requirements.txt
+!pipeline/contracts/wrapped_stats.schema.json
+**/__pycache__

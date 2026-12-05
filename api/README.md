@@ -40,6 +40,18 @@ Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |
 | `LOG_LEVEL` | `INFO` | |
 
+## Deploy
+
+- `api/Dockerfile` (build from the repo root). Logs are JSON lines that Cloud
+  Logging parses; ERROR lines go to Error Reporting.
+- Cloud Run service `wrapped-api` is defined in `infra/api.tf`: 1 vCPU, 1 GiB,
+  concurrency 4, 0–3 instances, 120 s timeout, public, runs as `cw-api`.
+- Pushes to `main` that touch the API deploy it (`.github/workflows/deploy-api.yml`):
+  tests, build, push to Artifact Registry, `gcloud run deploy`, health check.
+  Auth is keyless (Workload Identity Federation, `cw-deployer`).
+- URL: `https://wrapped-api-4pwkd3nyfa-uc.a.run.app` (the site will reach it
+  through the Firebase Hosting `/api/**` rewrite).
+
 ## Run
 
 ```bash
@@ -72,8 +84,20 @@ Year 2026, run on 5 Dec 2026 on an 8-core laptop (i7-8850H), each account cold t
   earlier cold build of rhythmbear1 took 28.8 s end to end).
 - Validation against the contract costs ~0.02 s.
 - Peak memory stays under 300 MB, so 512 MiB per instance is enough; 1 GiB gives headroom.
-- Transform and stats are CPU work that will be slower on a 1 vCPU Cloud Run
-  instance than on this laptop. Re-measure on Cloud Run after deploy (C5).
+
+**On Cloud Run** (1 vCPU, 1 GiB, `us-central1`; same day, first request per account):
+
+| Account | Games in year | Fetch | Total build | Request (miss) | Request (hit) |
+|---|---|---|---|---|---|
+| hikaru | 5,771 | 6.3 s | 12.9 s | **13.9 s** | 0.73 s |
+| penguingm1 | 2,222 | 4.3 s | 7.4 s | 7.7 s | 0.61 s |
+| magnuscarlsen | 1,388 | 1.8 s | 4.5 s | 4.9 s | 0.60 s |
+| rhythmbear1 | 2,189 | 2.2 s | 4.9 s | 5.6 s | 0.61 s |
+
+Fetching is 2–3x faster from `us-central1` than from Lagos. **Decision: keep
+`/api/wrapped` synchronous** (worst case ~14 s against a 25 s bar and a 120 s
+timeout); revisit only if production logs (`built wrapped ... total_s=`) show
+otherwise.
 
 ```bash
 PYTHONPATH=../pipeline python bench_wrapped.py --year 2026 rhythmbear1 hikaru

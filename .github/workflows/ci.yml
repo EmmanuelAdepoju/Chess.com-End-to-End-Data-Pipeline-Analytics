@@ -40,6 +40,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q tests
 
+  api-image:
+    name: api (docker build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f api/Dockerfile -t wrapped-api:ci .
+
   video:
     name: video (tsc)
     runs-on: ubuntu-latest

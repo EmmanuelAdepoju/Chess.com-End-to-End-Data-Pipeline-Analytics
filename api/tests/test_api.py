@@ -158,3 +158,37 @@ def test_firestore_cache_round_trip():
 
     collection.docs["old"] = {k: v for k, v in doc.items() if k != "payload"}  # pre-payload doc
     assert cache.get("old") is None
+
+
+# ---------------------------------------------------------------- C5: errors and logging
+
+def test_unexpected_errors_return_json_500(service, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    monkeypatch.setattr(service, "get", lambda *a: 1 / 0)
+    client = TestClient(create_app(service), raise_server_exceptions=False)
+    resp = client.post("/api/wrapped", json=BODY)
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "internal"
+
+
+def test_cloud_run_log_format():
+    import json
+    import logging
+
+    from app.logging_setup import ERROR_EVENT, CloudRunFormatter
+
+    fmt = CloudRunFormatter()
+    info = json.loads(fmt.format(logging.makeLogRecord({"name": "app.wrapped", "msg": "built %s", "args": ("x",), "levelname": "INFO", "levelno": 20})))
+    assert info == {"severity": "INFO", "message": "built x", "logger": "app.wrapped"}
+
+    try:
+        1 / 0
+    except ZeroDivisionError:
+        import sys
+        rec = logging.makeLogRecord({"msg": "boom", "levelname": "ERROR", "levelno": 40, "exc_info": sys.exc_info()})
+    err = json.loads(fmt.format(rec))
+    assert err["severity"] == "ERROR" and err["@type"] == ERROR_EVENT
+    assert "ZeroDivisionError" in err["message"] and "reportLocation" in err["context"]

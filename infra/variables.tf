@@ -30,3 +30,32 @@ variable "wrapped_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "api_image" {
+  description = "Image for the first deploy of wrapped-api. Later deploys come from GitHub Actions (Terraform ignores image changes)."
+  type        = string
+}
+
+variable "api_cpu" {
+  description = "vCPUs per wrapped-api instance."
+  type        = string
+  default     = "1"
+}
+
+variable "api_max_instances" {
+  description = "Upper bound on wrapped-api instances: caps cost and total Chess.com traffic."
+  type        = number
+  default     = 3
+}
+
+variable "chesscom_contact" {
+  description = "Contact address sent in the Chess.com User-Agent. Empty sends none."
+  type        = string
+  default     = ""
+}
+
+variable "github_repository_id" {
+  description = "Numeric GitHub repo ID allowed to deploy (survives repo renames)."
+  type        = string
+  default     = "910574203" # EmmanuelAdepoju/Chess.com-End-to-End-Data-Pipeline-Analytics
+}

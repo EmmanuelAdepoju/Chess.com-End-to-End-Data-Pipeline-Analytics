@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import timedelta
 
 from fastapi import FastAPI, Request
@@ -18,12 +19,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from chess_pipeline.extract import ChessComClient, ChessComError, ChessComUnavailable, PlayerNotFound
+from chess_pipeline.openings import default_book
 
 from .cache import FirestoreCache, MemoryCache
+from .logging_setup import setup_logging
 from .wrapped import ContractViolation, InvalidTimezone, WrappedService
 
+setup_logging()
 log = logging.getLogger(__name__)
-logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelname)s %(name)s: %(message)s")
 
 
 class WrappedRequest(BaseModel):
@@ -51,7 +54,15 @@ def service_from_env() -> WrappedService:
 
 
 def create_app(service: WrappedService | None = None) -> FastAPI:
-    app = FastAPI(title="Chess Wrapped API", docs_url=None, redoc_url=None)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Pay the setup cost (clients, opening book, schema) at startup, not on
+        # the first user's request, and fail fast on bad config.
+        get_service()
+        default_book()
+        yield
+
+    app = FastAPI(title="Chess Wrapped API", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.service = service
 
     def get_service() -> WrappedService:
@@ -62,6 +73,11 @@ def create_app(service: WrappedService | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def bad_body(_: Request, __: RequestValidationError) -> JSONResponse:
         return _error(400, "bad_request", "Send a Chess.com username and a timezone.")
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        log.error("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+        return _error(500, "internal", "Something went wrong on our side. Try again in a moment.")
 
     @app.get("/api/health")
     def health() -> dict:
