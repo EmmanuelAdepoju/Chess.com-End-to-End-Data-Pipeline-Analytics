@@ -1,0 +1,13 @@
+{
+ "url": "https://api.chess.com/pub/player/rhythmbear1",
+ "status": 200,
+ "headers": {
+  "etag": "W/\"58f2acdce7fae83a56d46e5d6fcc35cc\"",
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": {
+  "@id": "https://api.chess.com/pub/player/rhythmbear1",
+  "player_id": 52940006,
+  "username": "rhythmbear1"
+ }
+}
