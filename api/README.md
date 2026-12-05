@@ -13,8 +13,9 @@ last year through 31 January in the user's timezone, then the current year.
 2. Return the cached payload if it's under 24 h old and was built for the same
    timezone and contract version. Header `X-Wrapped-Cache: hit`.
 3. Otherwise fetch the year from Chess.com, transform in memory, build the
-   payload, validate it against the contract (fail closed), then cache it:
-   Firestore `wrapped_cache/<user>_<year>` + `gs://<bucket>/stats/<user>_<year>.json`.
+   payload, validate it against the contract (fail closed), then cache it in
+   Firestore `wrapped_cache/<user>_<year>` (payload as a JSON string, ~10 KB;
+   not indexed; a TTL policy deletes the doc 30 days after it's written).
 
 Concurrent requests for the same user wait for one build. A cache outage
 never fails a request; it just means a rebuild.
@@ -34,7 +35,6 @@ Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
 | Var | Default | |
 |---|---|---|
 | `CACHE_BACKEND` | `memory` | `firestore` on Cloud Run |
-| `WRAPPED_BUCKET` | | Required with `firestore` |
 | `GOOGLE_CLOUD_PROJECT` | from credentials | |
 | `CACHE_TTL_HOURS` | `24` | |
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |
@@ -49,8 +49,8 @@ python -m pytest -q tests
 # local, in-memory cache
 PYTHONPATH=../pipeline uvicorn app.main:app --reload
 
-# local against the real Firestore + bucket (your gcloud credentials)
+# local against the real Firestore (your gcloud credentials)
 PYTHONPATH=../pipeline CACHE_BACKEND=firestore \
   GOOGLE_CLOUD_PROJECT=eternal-centaur-433623-m1 GOOGLE_CLOUD_QUOTA_PROJECT=eternal-centaur-433623-m1 \
-  WRAPPED_BUCKET=eternal-centaur-433623-m1-wrapped uvicorn app.main:app
+  uvicorn app.main:app
 ```

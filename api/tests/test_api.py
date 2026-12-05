@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import wrapped as wrapped_module
-from app.cache import CacheEntry, FirestoreGcsCache
+from app.cache import CacheEntry, FirestoreCache
 from app.wrapped import wrapped_year
 
 BODY = {"username": "Rhythmbear1", "tz": "Africa/Lagos"}
@@ -114,31 +114,7 @@ def test_wrapped_year_uses_local_date(now, tz, year):
     assert wrapped_year(datetime.fromisoformat(now), tz) == year
 
 
-# ---------------------------------------------------------------- Firestore + GCS cache
-
-class FakeBlob:
-    def __init__(self, store, name):
-        self.store, self.name = store, name
-
-    def exists(self):
-        return self.name in self.store
-
-    def upload_from_string(self, data, content_type=None):
-        self.store[self.name] = data.encode()
-
-    def download_as_bytes(self):
-        return self.store[self.name]
-
-
-class FakeBucket:
-    name = "test-bucket"
-
-    def __init__(self):
-        self.objects = {}
-
-    def blob(self, name):
-        return FakeBlob(self.objects, name)
-
+# ---------------------------------------------------------------- Firestore cache
 
 class FakeSnap:
     def __init__(self, data):
@@ -165,19 +141,20 @@ class FakeCollection:
         return Ref()
 
 
-def test_firestore_gcs_cache_round_trip():
-    bucket, collection = FakeBucket(), FakeCollection()
+def test_firestore_cache_round_trip():
+    collection = FakeCollection()
     fs = type("FS", (), {"collection": lambda self, name: collection})()
-    gcs = type("GCS", (), {"bucket": lambda self, name: bucket})()
-    cache = FirestoreGcsCache(fs, gcs, "test-bucket")
+    cache = FirestoreCache(fs)
 
-    entry = CacheEntry("u", 2024, "UTC", "1.0.0", datetime(2024, 6, 1, tzinfo=timezone.utc),
-                       {"slides": {"intro": {"games_played": 7}}})
+    created = datetime(2024, 6, 1, tzinfo=timezone.utc)
+    entry = CacheEntry("u", 2024, "UTC", "1.0.0", created, {"slides": {"intro": {"games_played": 7}}})
     cache.put("u_2024", entry)
-    assert collection.docs["u_2024"]["gcs_uri"] == "gs://test-bucket/stats/u_2024.json"
-    assert collection.docs["u_2024"]["games"] == 7
+    doc = collection.docs["u_2024"]
+    assert doc["games"] == 7
+    assert doc["expire_at"] == created + timedelta(days=30)
+    assert isinstance(doc["payload"], str)
     assert cache.get("u_2024") == entry
-
-    bucket.objects.clear()  # lifecycle deleted the payload
-    assert cache.get("u_2024") is None
     assert cache.get("missing") is None
+
+    collection.docs["old"] = {k: v for k, v in doc.items() if k != "payload"}  # pre-payload doc
+    assert cache.get("old") is None

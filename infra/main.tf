@@ -91,6 +91,26 @@ resource "google_firestore_database" "default" {
   depends_on = [google_project_service.apis]
 }
 
+# wrapped_cache/<user>_<year> holds the Wrapped payload as a JSON string.
+# Don't index it, and let Firestore delete each doc at its expire_at (written
+# as created_at + 30 days by the API).
+resource "google_firestore_field" "wrapped_cache_payload" {
+  database   = google_firestore_database.default.name
+  collection = "wrapped_cache"
+  field      = "payload"
+
+  index_config {}
+}
+
+resource "google_firestore_field" "wrapped_cache_ttl" {
+  database   = google_firestore_database.default.name
+  collection = "wrapped_cache"
+  field      = "expire_at"
+
+  ttl_config {}
+  index_config {}
+}
+
 # ---------------------------------------------------------------- Buckets
 
 resource "google_storage_bucket" "gold" {

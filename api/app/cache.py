@@ -1,12 +1,12 @@
-"""Wrapped cache: Firestore holds the index doc, GCS holds the payload.
+"""Wrapped cache: one Firestore doc per user and year.
 
-    Firestore  wrapped_cache/<user>_<year>   {username, year, timezone, contract_version,
-                                              created_at, gcs_uri, games}
-    GCS        gs://<bucket>/stats/<user>_<year>.json
+    wrapped_cache/<user>_<year>  {username, year, timezone, contract_version,
+                                  created_at, expire_at, games, payload}
 
-The payload lives in GCS (per the handoff design) next to where the v1.1 MP4s
-will go; the bucket's lifecycle rule deletes it after 30 days. A heavy year's
-payload is ~10 KB, so it would also fit in the Firestore doc itself.
+`payload` is the Wrapped JSON as a string (~10 KB for a heavy year, well under
+Firestore's 1 MiB doc limit). It's exempt from indexing, and a TTL policy on
+`expire_at` deletes the doc 30 days after it's written (see infra/main.tf).
+Freshness for serving (24 h by default) is decided by the caller from created_at.
 """
 
 from __future__ import annotations
@@ -14,8 +14,10 @@ from __future__ import annotations
 import json
 import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Protocol
+
+RETENTION = timedelta(days=30)
 
 
 @dataclass(frozen=True)
@@ -49,24 +51,18 @@ class MemoryCache:
             self._data[key] = entry
 
 
-class FirestoreGcsCache:
+class FirestoreCache:
     COLLECTION = "wrapped_cache"
 
-    def __init__(self, firestore_client, storage_client, bucket: str) -> None:
+    def __init__(self, firestore_client) -> None:
         self._docs = firestore_client.collection(self.COLLECTION)
-        self._bucket = storage_client.bucket(bucket)
-
-    @staticmethod
-    def _object_name(key: str) -> str:
-        return f"stats/{key}.json"
 
     def get(self, key: str) -> CacheEntry | None:
         snap = self._docs.document(key).get()
         if not snap.exists:
             return None
         doc = snap.to_dict()
-        blob = self._bucket.blob(self._object_name(key))
-        if not blob.exists():  # expired by the bucket lifecycle
+        if "payload" not in doc:
             return None
         return CacheEntry(
             username=doc["username"],
@@ -74,13 +70,10 @@ class FirestoreGcsCache:
             timezone=doc["timezone"],
             contract_version=doc["contract_version"],
             created_at=doc["created_at"],
-            payload=json.loads(blob.download_as_bytes()),
+            payload=json.loads(doc["payload"]),
         )
 
     def put(self, key: str, entry: CacheEntry) -> None:
-        # Payload first, index second: a reader never sees a doc without its object.
-        blob = self._bucket.blob(self._object_name(key))
-        blob.upload_from_string(json.dumps(entry.payload, separators=(",", ":")), content_type="application/json")
         slides = entry.payload.get("slides") or {}
         self._docs.document(key).set({
             "username": entry.username,
@@ -88,6 +81,7 @@ class FirestoreGcsCache:
             "timezone": entry.timezone,
             "contract_version": entry.contract_version,
             "created_at": entry.created_at,
-            "gcs_uri": f"gs://{self._bucket.name}/{blob.name}",
+            "expire_at": entry.created_at + RETENTION,
             "games": (slides.get("intro") or {}).get("games_played", 0),
+            "payload": json.dumps(entry.payload, separators=(",", ":")),
         })

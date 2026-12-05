@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from chess_pipeline.extract import ChessComClient, ChessComError, ChessComUnavailable, PlayerNotFound
 
-from .cache import FirestoreGcsCache, MemoryCache
+from .cache import FirestoreCache, MemoryCache
 from .wrapped import ContractViolation, InvalidTimezone, WrappedService
 
 log = logging.getLogger(__name__)
@@ -36,17 +36,12 @@ def _error(status: int, code: str, message: str, headers: dict | None = None) ->
 
 
 def service_from_env() -> WrappedService:
-    """CACHE_BACKEND=firestore (Cloud Run) needs WRAPPED_BUCKET; memory is for local dev."""
+    """CACHE_BACKEND=firestore on Cloud Run; memory is for local dev."""
     backend = os.environ.get("CACHE_BACKEND", "memory")
     if backend == "firestore":
-        from google.cloud import firestore, storage
+        from google.cloud import firestore
 
-        project = os.environ.get("GOOGLE_CLOUD_PROJECT")
-        cache = FirestoreGcsCache(
-            firestore.Client(project=project),
-            storage.Client(project=project),
-            os.environ["WRAPPED_BUCKET"],
-        )
+        cache = FirestoreCache(firestore.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT")))
     elif backend == "memory":
         cache = MemoryCache()
     else:
