@@ -54,3 +54,27 @@ PYTHONPATH=../pipeline CACHE_BACKEND=firestore \
   GOOGLE_CLOUD_PROJECT=eternal-centaur-433623-m1 GOOGLE_CLOUD_QUOTA_PROJECT=eternal-centaur-433623-m1 \
   uvicorn app.main:app
 ```
+
+## Latency (C2)
+
+`bench_wrapped.py` times each stage of a build against live Chess.com.
+Year 2026, run on 5 Dec 2026 on an 8-core laptop (i7-8850H), each account cold then warm:
+
+| Account | Archive calls | Games in year | Fetch | Transform | Stats | Total | Peak memory |
+|---|---|---|---|---|---|---|---|
+| hikaru | 13 | 5,771 | 11.6 / 12.7 s | 2.9 / 2.6 s | 0.7 / 1.0 s | **15.3 / 16.3 s** | 266 MB |
+| penguingm1 | 12 | 2,222 | 10.6 / 5.7 s | 2.4 / 1.7 s | 0.8 / 0.7 s | 13.8 / 8.1 s | 212 MB |
+| rhythmbear1 | 13 | 2,189 | 6.4 / 6.0 s | 4.9 / 5.4 s | 1.8 / 1.5 s | 13.0 / 13.0 s | 204 MB |
+| magnuscarlsen | 13 | 1,388 | 6.9 / 4.2 s | 1.1 / 2.8 s | 1.0 / 1.7 s | 9.0 / 8.8 s | 197 MB |
+| danielnaroditsky | 0 | 0 | 0.6 / 0.4 s | | | 0.8 / 0.5 s | 134 MB |
+
+- Fetching from Chess.com is 50–80% of the time and varies run to run (one
+  earlier cold build of rhythmbear1 took 28.8 s end to end).
+- Validation against the contract costs ~0.02 s.
+- Peak memory stays under 300 MB, so 512 MiB per instance is enough; 1 GiB gives headroom.
+- Transform and stats are CPU work that will be slower on a 1 vCPU Cloud Run
+  instance than on this laptop. Re-measure on Cloud Run after deploy (C5).
+
+```bash
+PYTHONPATH=../pipeline python bench_wrapped.py --year 2026 rhythmbear1 hikaru
+```
