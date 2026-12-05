@@ -8,9 +8,9 @@ terraform {
     }
   }
 
-  # State lives in a GCS bucket created once by hand (see README.md).
-  # Pass it at init time: terraform init -backend-config="bucket=<project>-tfstate"
+  # Shared state bucket in the Ergon-Admin project (versioned), one folder per project.
   backend "gcs" {
+    bucket = "expanded-origin-396006-tfstate"
     prefix = "chess-wrapped"
   }
 }

@@ -2,6 +2,7 @@ locals {
   apis = [
     "artifactregistry.googleapis.com",
     "billingbudgets.googleapis.com",
+    "cloudresourcemanager.googleapis.com", # project IAM bindings
     "cloudscheduler.googleapis.com",
     "cloudtasks.googleapis.com",
     "firestore.googleapis.com",
@@ -29,14 +30,12 @@ resource "google_project_service" "apis" {
 
 # ---------------------------------------------------------------- Budget
 
-data "google_project" "this" {}
-
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account
   display_name    = "chess-wrapped monthly"
 
   budget_filter {
-    projects = ["projects/${data.google_project.this.number}"]
+    projects = ["projects/${var.project_number}"]
   }
 
   amount {

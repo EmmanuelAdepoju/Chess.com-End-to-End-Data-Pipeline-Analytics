@@ -3,6 +3,11 @@ variable "project_id" {
   type        = string
 }
 
+variable "project_number" {
+  description = "Numeric project number, used by the budget filter. Passed in rather than looked up so the first apply doesn't depend on the Resource Manager API already being on."
+  type        = string
+}
+
 variable "region" {
   description = "Region for Cloud Run, Firestore, buckets and Artifact Registry. us-central1 keeps Cloud Storage inside the Always Free tier (US regions only)."
   type        = string

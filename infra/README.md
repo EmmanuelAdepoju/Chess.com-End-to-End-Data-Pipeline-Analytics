@@ -7,6 +7,10 @@ service account per workload.
 Everything sits in `us-central1`. That is the region choice that keeps Cloud
 Storage inside the Always Free tier (US regions only).
 
+State lives in the shared, versioned bucket `gs://expanded-origin-396006-tfstate`
+(Ergon-Admin project) under `chess-wrapped/`. Terraform creates the folder on
+first init.
+
 ## First time
 
 ```bash
@@ -14,21 +18,14 @@ PROJECT=eternal-centaur-433623-m1
 
 # 1. Credentials for Terraform (your user, via Application Default Credentials)
 gcloud auth application-default login
-gcloud auth application-default set-quota-project $PROJECT
 
-# 2. State bucket, created once by hand (Terraform can't create its own backend)
-gcloud storage buckets create gs://$PROJECT-tfstate \
-  --project=$PROJECT --location=us-central1 \
-  --uniform-bucket-level-access --public-access-prevention
-gcloud storage buckets update gs://$PROJECT-tfstate --versioning
-
-# 3. Apply
+# 2. Apply
 cp terraform.tfvars.example terraform.tfvars
-terraform init -backend-config="bucket=$PROJECT-tfstate"
+terraform init
 terraform plan
 terraform apply
 
-# 4. The Resend key (kept out of Terraform state)
+# 3. The Resend key (kept out of Terraform state)
 printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add resend-api-key \
   --project=$PROJECT --data-file=-
 ```
