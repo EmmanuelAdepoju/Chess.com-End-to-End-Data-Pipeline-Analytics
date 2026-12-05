@@ -215,6 +215,7 @@ that the frontend imports.
 | Browser plays `@remotion/player`; MP4 later | Instant result, one component set |
 | Firestore for users/jobs/cache | Serverless, free tier, real-time listener for job status |
 | `/api/wrapped` stays synchronous, no job queue (C2, Dec 2026) | Measured on Cloud Run: heaviest account (5,771 games) 13.9 s, typical 5–8 s; 120 s timeout |
+| Rate limits in instance memory, not Firestore (C4, Dec 2026) | Free and no added latency; the limit x 3 instances is acceptable. 20 req/min and 10 fresh builds/hour per IP |
 | Wrapped cache payload in the Firestore doc, not GCS (Dec 2026) | ~10 KB per payload; one read per hit (0.5 s vs 1.0 s), 50k free reads/day; TTL policy replaces the bucket lifecycle |
 
 ## 5. Things the data taught us

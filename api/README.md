@@ -24,11 +24,28 @@ never fails a request; it just means a rebuild.
 |---|---|---|
 | 400 | `bad_request`, `invalid_username`, `invalid_timezone` | Bad input |
 | 404 | `user_not_found` | Chess.com has no such player |
+| 429 | `rate_limited` | Too many requests or fresh builds from one IP (`Retry-After` set) |
 | 503 | `chesscom_unavailable` | Chess.com kept failing after retries (`Retry-After: 60`) |
 | 502 | `chesscom_error` | Unexpected Chess.com response |
 | 500 | `internal` | Payload failed the contract (logged, not cached) |
 
 Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
+
+## Abuse limits (C4)
+
+- **Per IP, in each instance's memory** (`app/ratelimit.py`, token buckets):
+  20 requests a minute, and 10 *fresh builds* an hour. Cache hits don't spend
+  the build budget, so re-watching a Wrapped is never blocked by it.
+- The client IP is the entry Cloud Run appends to `X-Forwarded-For`
+  (`TRUSTED_PROXY_HOPS=1`); anything a client sends in that header itself is
+  ignored. Verified live: 30 requests with 30 spoofed addresses were still limited.
+  **When Firebase Hosting fronts the API (D7), re-check the header and set the
+  hop count to match.**
+- Each instance counts separately, so the real ceiling is limit x instances
+  (max 3). Logs carry a hash of the IP, never the IP.
+- Cloud Run caps: at most 3 instances x 4 concurrent requests, and Chess.com
+  calls are serial per instance; the 24 h cache absorbs repeat lookups; the
+  $10 budget alert backs it all up.
 
 ## Config (env)
 
@@ -38,6 +55,9 @@ Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
 | `GOOGLE_CLOUD_PROJECT` | from credentials | |
 | `CACHE_TTL_HOURS` | `24` | |
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |
+| `RATE_REQUESTS_PER_MINUTE` | `20` | Per IP, per instance |
+| `RATE_BUILDS_PER_HOUR` | `10` | Fresh builds per IP, per instance |
+| `TRUSTED_PROXY_HOPS` | `1` | Proxies in front that append to `X-Forwarded-For` |
 | `LOG_LEVEL` | `INFO` | |
 
 ## Deploy

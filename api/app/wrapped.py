@@ -86,7 +86,8 @@ class WrappedService:
         # the year (striped so the lock table never grows).
         self._stripes = [threading.Lock() for _ in range(64)]
 
-    def get(self, username: str, tz: str) -> WrappedResult:
+    def get(self, username: str, tz: str, before_build: Callable[[], None] | None = None) -> WrappedResult:
+        """`before_build` runs only when a fresh build is needed (e.g. a rate limit that may raise)."""
         username = normalise_username(username)
         tz = validate_timezone(tz)
         year = wrapped_year(self._clock(), tz)
@@ -100,6 +101,8 @@ class WrappedService:
             hit = self._fresh(key, tz)  # someone may have built it while we waited
             if hit:
                 return WrappedResult(hit, cache_hit=True)
+            if before_build:
+                before_build()
             payload = self._build(username, year, tz)
             self._store(key, username, year, tz, payload)
             return WrappedResult(payload, cache_hit=False)

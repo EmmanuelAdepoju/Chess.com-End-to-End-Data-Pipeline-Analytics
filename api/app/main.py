@@ -8,6 +8,7 @@ Errors are {"error": {"code", "message"}} with copy the frontend can show as is.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -23,6 +24,7 @@ from chess_pipeline.openings import default_book
 
 from .cache import FirestoreCache, MemoryCache
 from .logging_setup import setup_logging
+from .ratelimit import RateLimited, RateLimiter, client_ip
 from .wrapped import ContractViolation, InvalidTimezone, WrappedService
 
 setup_logging()
@@ -32,6 +34,11 @@ log = logging.getLogger(__name__)
 class WrappedRequest(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     tz: str = Field(default="UTC", min_length=1, max_length=64)
+
+
+def _short_hash(value: str) -> str:
+    """Log a stable pseudonym for a client IP, not the IP itself."""
+    return hashlib.sha256(value.encode()).hexdigest()[:10]
 
 
 def _error(status: int, code: str, message: str, headers: dict | None = None) -> JSONResponse:
@@ -53,7 +60,19 @@ def service_from_env() -> WrappedService:
     return WrappedService(ChessComClient(), cache, ttl=ttl)
 
 
-def create_app(service: WrappedService | None = None) -> FastAPI:
+def limiters_from_env() -> tuple[RateLimiter, RateLimiter, int]:
+    """(all requests per IP, fresh builds per IP, trusted proxy hops)."""
+    requests = RateLimiter(int(os.environ.get("RATE_REQUESTS_PER_MINUTE", "20")), 60)
+    builds = RateLimiter(int(os.environ.get("RATE_BUILDS_PER_HOUR", "10")), 3600)
+    return requests, builds, int(os.environ.get("TRUSTED_PROXY_HOPS", "1"))
+
+
+def create_app(
+    service: WrappedService | None = None,
+    limits: tuple[RateLimiter, RateLimiter, int] | None = None,
+) -> FastAPI:
+    request_limit, build_limit, hops = limits or limiters_from_env()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # Pay the setup cost (clients, opening book, schema) at startup, not on
@@ -86,9 +105,18 @@ def create_app(service: WrappedService | None = None) -> FastAPI:
     # Sync handler: FastAPI runs it in a worker thread, and the Chess.com client
     # serialises its own calls.
     @app.post("/api/wrapped")
-    def wrapped(body: WrappedRequest):
+    def wrapped(body: WrappedRequest, request: Request):
+        ip = client_ip(request, hops)
         try:
-            result = get_service().get(body.username, body.tz)
+            request_limit.take(ip)
+            result = get_service().get(body.username, body.tz, before_build=lambda: build_limit.take(ip))
+        except RateLimited as e:
+            log.warning("rate limited client=%s", _short_hash(ip))
+            return _error(
+                429, "rate_limited",
+                "You're making Wrappeds faster than we can fetch them. Try again in a few minutes.",
+                headers={"Retry-After": str(max(1, round(e.retry_after)))},
+            )
         except InvalidTimezone:
             return _error(400, "invalid_timezone", "We couldn't read your timezone. Refresh the page and try again.")
         except PlayerNotFound:
