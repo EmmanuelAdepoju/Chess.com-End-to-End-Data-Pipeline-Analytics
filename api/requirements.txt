@@ -1,0 +1,6 @@
+-r ../pipeline/requirements.txt
+fastapi>=0.115
+uvicorn[standard]>=0.30
+google-cloud-firestore>=2.16
+google-cloud-storage>=2.16
+tzdata

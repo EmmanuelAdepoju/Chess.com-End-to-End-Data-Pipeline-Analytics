@@ -11,6 +11,8 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 |---|---|---|
 | `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload | Built, 50 tests |
 | `pipeline/contracts/` | Wrapped data contract (JSON Schema, TS types, examples) | v1.0.0 |
+| `api/` | FastAPI on Cloud Run: `POST /api/wrapped` with Firestore + GCS cache | Built (C1), 21 tests, not deployed |
+| `infra/` | Terraform for the shared GCP pieces | Applied |
 | `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
 | `airflow/` | The old Airflow + Postgres pipeline | Reference only, don't extend |
@@ -20,12 +22,13 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-Not built yet: API, render worker, frontend, weekly job.
+Not built yet: subscribe API, deploy (Dockerfile), render worker, frontend, weekly job.
 
 ## Commands
 
 ```bash
 cd pipeline && pip install -r requirements.txt && python -m pytest -q
+cd api && pip install -r requirements.txt && python -m pytest -q tests
 python pipeline/run_local.py --username rhythmbear1 --tz Africa/Lagos dev_files/Data/2024-01/games.json
 CHESSCOM_CONTACT=you@example.com python pipeline/smoke_extract.py --username rhythmbear1 --year 2025 --tz Africa/Lagos  # live
 python pipeline/contracts/make_examples.py      # after changing stats.py
