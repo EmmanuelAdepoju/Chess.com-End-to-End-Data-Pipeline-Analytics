@@ -16,7 +16,7 @@ COPY api/requirements.txt api/requirements.txt
 RUN pip install -r api/requirements.txt
 
 COPY pipeline/chess_pipeline pipeline/chess_pipeline
-COPY pipeline/contracts/wrapped_stats.schema.json pipeline/contracts/wrapped_stats.schema.json
+COPY pipeline/contracts/wrapped_stats.schema.json pipeline/contracts/weekly_report.schema.json pipeline/contracts/
 COPY api/app api/app
 
 ENV PYTHONPATH=/srv/api:/srv/pipeline \

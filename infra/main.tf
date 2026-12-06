@@ -17,7 +17,7 @@ locals {
   # One identity per workload; each gets only the roles it needs below.
   service_accounts = {
     api    = "Wrapped API (Cloud Run service)"
-    weekly = "Weekly report (Cloud Run job)"
+    weekly = "Backfills and weekly report (worker)"
   }
 }
 

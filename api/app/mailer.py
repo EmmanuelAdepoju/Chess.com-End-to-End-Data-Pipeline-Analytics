@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import Protocol
 
 import httpx
 
@@ -23,6 +24,12 @@ class Email:
     html: str
     text: str
     headers: dict = field(default_factory=dict)
+    # Resend drops a repeat with the same key for 24 h: a retried weekly run can't send twice.
+    idempotency_key: str | None = None
+
+
+class Mailer(Protocol):
+    def send(self, email: Email) -> str: ...  # provider message id; raises MailError
 
 
 class ResendMailer:
@@ -45,7 +52,8 @@ class ResendMailer:
         if email.headers:
             body["headers"] = email.headers
         try:
-            resp = self._http.post(RESEND_URL, json=body)
+            extra = {"Idempotency-Key": email.idempotency_key} if email.idempotency_key else None
+            resp = self._http.post(RESEND_URL, json=body, headers=extra)
         except httpx.HTTPError as e:
             raise MailError(f"resend unreachable: {type(e).__name__}") from e
         if resp.status_code >= 300:

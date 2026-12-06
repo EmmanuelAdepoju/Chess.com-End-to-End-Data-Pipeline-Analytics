@@ -31,7 +31,7 @@ from zoneinfo import ZoneInfo
 from chess_pipeline.backfill import backfill_start
 from chess_pipeline.extract import ChessComClient, PlayerNotFound, normalise_username
 
-from .mailer import Email
+from .mailer import Email, Mailer
 from .tasks import TaskQueue
 from .users import GoldStore, UserStore
 from .wrapped import validate_timezone
@@ -77,7 +77,7 @@ class SubscriptionService:
         client: ChessComClient,
         users: UserStore,
         gold: GoldStore,
-        mailer,
+        mailer: Mailer,
         settings: EmailSettings,
         *,
         queue: TaskQueue | None = None,

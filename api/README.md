@@ -85,6 +85,34 @@ a backfill is writing, the worker deletes what it wrote. Only field-level
 updates touch the user doc, so a concurrent unsubscribe is never overwritten.
 Verified live: 12 months, 2,191 games in 10 s.
 
+## Weekly email (E1–E3)
+
+`app/weekly.py` on the same worker: Cloud Scheduler (`weekly-report`,
+`infra/worker.tf`) calls `POST /internal/weekly` every hour, Friday to Sunday
+UTC, as `cw-tasks`. Each call goes through the active subscribers and handles
+those who are due: Saturday 08:00 or later in their timezone, before Monday,
+and this week not done yet.
+
+1. History: the backfill runs inline if it never finished; otherwise
+   `run_backfill(..., watermark=...)` fetches only the watermark month (with its
+   ETag, so unchanged = 304) and newer months.
+2. `chess_pipeline.weekly.build_weekly` for the 7 local days to Friday,
+   validated against `weekly_report.schema.json` (fails closed).
+3. No games: no email, `quiet_weeks + 1`; at 4, `paused_at` is set. A sent
+   week resets both.
+4. `app/weekly_email.py` renders it (HTML in the Wrapped look, plain text,
+   `List-Unsubscribe` + one-click headers) and sends with the idempotency key
+   `weekly/<user>/<friday>`; then `last_report_week` is recorded.
+
+One subscriber's failure is logged and counted; the next hourly call retries
+it. A call stops starting new subscribers after 600 s (worker timeout 900 s).
+The response counts outcomes: `{"sent": 3, "quiet": 1, "not_due": 40}`.
+
+Verified live (6 Dec 2026, Resend's `delivered@resend.dev` test inbox):
+inline backfill of 12 months plus the report and send took 7.6 s; a rerun
+did nothing; a forced resend refreshed with a 304 and Resend dropped the
+duplicate.
+
 ## Abuse limits (C4)
 
 - **Per IP, in each instance's memory** (`app/ratelimit.py`, token buckets):
@@ -114,7 +142,7 @@ Verified live: 12 months, 2,191 games in 10 s.
 | `RATE_SUBSCRIBES_PER_HOUR` | `5` | Sign-ups per IP, per instance |
 | `TASKS_QUEUE` | | Cloud Tasks queue path; unset = backfills queued in memory |
 | `WORKER_URL`, `TASKS_INVOKER_SA` | | Where tasks go, and the identity they're signed as |
-| `ROLE` | `api` | `worker` serves `app.worker:app` instead |
+| `ROLE` | `api` | `worker` serves `app.worker:app` instead (backfills and the weekly email; it needs the email vars too) |
 | `GOOGLE_CLOUD_PROJECT` | from credentials | |
 | `CACHE_TTL_HOURS` | `24` | |
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |

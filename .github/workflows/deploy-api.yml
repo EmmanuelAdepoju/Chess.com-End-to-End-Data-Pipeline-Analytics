@@ -13,6 +13,7 @@ on:
       - "pipeline/chess_pipeline/**"
       - "pipeline/requirements.txt"
       - "pipeline/contracts/wrapped_stats.schema.json"
+      - "pipeline/contracts/weekly_report.schema.json"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
 

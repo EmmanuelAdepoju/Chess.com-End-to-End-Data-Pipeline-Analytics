@@ -1,10 +1,14 @@
 """Background worker (private Cloud Run service `wrapped-worker`, same image, ROLE=worker).
 
-    POST /internal/backfill  {"username": "..."}   called by Cloud Tasks only
+    POST /internal/backfill  {"username": "..."}   Cloud Tasks, when a subscription is confirmed
+    POST /internal/weekly                          Cloud Scheduler, hourly Fri-Sun UTC (app.weekly)
 
 Cloud Run only admits requests carrying an OIDC token for the cw-tasks service
 account (infra/worker.tf), so there's no auth code here. A 5xx makes Cloud
 Tasks retry with backoff; a 200 ends the task, including "nothing to do".
+
+The service runs one instance handling one request at a time, so backfills and
+the weekly run never call Chess.com at the same time.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from chess_pipeline.openings import default_book
 from . import wiring
 from .logging_setup import setup_logging
 from .users import GoldStore, UserStore
+from .weekly import WeeklyRunner
 
 setup_logging()
 log = logging.getLogger(__name__)
@@ -87,11 +92,16 @@ class BackfillRunner:
         return "done"
 
 
-def runner_from_env() -> BackfillRunner:
-    return BackfillRunner(ChessComClient(), wiring.user_store(), wiring.gold_store(), wiring.storage_root())
+def runners_from_env() -> tuple[BackfillRunner, WeeklyRunner]:
+    client, users, gold, root = ChessComClient(), wiring.user_store(), wiring.gold_store(), wiring.storage_root()
+    backfill = BackfillRunner(client, users, gold, root)
+    weekly = WeeklyRunner(
+        client, users, gold, wiring.mailer(), wiring.email_settings(), root, backfill=backfill.run
+    )
+    return backfill, weekly
 
 
-def create_worker_app(runner: BackfillRunner | None = None) -> FastAPI:
+def create_worker_app(runner: BackfillRunner | None = None, weekly: WeeklyRunner | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         get_runner()
@@ -99,12 +109,16 @@ def create_worker_app(runner: BackfillRunner | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="Chess Wrapped worker", docs_url=None, redoc_url=None, lifespan=lifespan)
-    app.state.runner = runner
+    app.state.runner, app.state.weekly = runner, weekly
 
     def get_runner() -> BackfillRunner:
         if app.state.runner is None:
-            app.state.runner = runner_from_env()
+            app.state.runner, app.state.weekly = runners_from_env()
         return app.state.runner
+
+    def get_weekly() -> WeeklyRunner:
+        get_runner()
+        return app.state.weekly
 
     @app.get("/api/health")
     def health() -> dict:
@@ -120,6 +134,11 @@ def create_worker_app(runner: BackfillRunner | None = None) -> FastAPI:
             log.exception("backfill failed user=%s", body.username)
             return JSONResponse({"result": "error"}, status_code=500)
         return {"result": outcome}
+
+    @app.post("/internal/weekly")
+    def weekly_run():
+        # Per-subscriber failures are counted, not raised: a rerun is the next hourly call.
+        return {"result": get_weekly().sweep()}
 
     return app
 

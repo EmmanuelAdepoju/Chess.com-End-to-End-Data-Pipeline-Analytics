@@ -1,12 +1,16 @@
-# ---------------------------------------------------------------- Backfill: Cloud Tasks -> private worker
+# ---------------------------------------------------------------- Private worker: backfills and the weekly email
 #
-# Confirming a subscription (API) queues a task; Cloud Tasks calls the worker
-# with an OIDC token for cw-tasks; the worker loads the subscriber's history
-# into the gold bucket. One task at a time keeps Chess.com traffic serial.
+# Backfill: confirming a subscription (API) queues a task; Cloud Tasks calls the
+# worker with an OIDC token for cw-tasks; the worker loads the subscriber's
+# history into the gold bucket.
+# Weekly: Cloud Scheduler calls the worker every hour Fri-Sun UTC, also as
+# cw-tasks; each call emails the subscribers whose Saturday 08:00 has passed
+# (api/app/weekly.py).
+# One instance, one request at a time: Chess.com only ever sees one request.
 
 resource "google_service_account" "tasks" {
   account_id   = "cw-tasks"
-  display_name = "chess-wrapped: Cloud Tasks invoker"
+  display_name = "chess-wrapped: calls the worker (Cloud Tasks, Scheduler)"
 
   depends_on = [google_project_service.apis]
 }
@@ -81,6 +85,28 @@ resource "google_cloud_run_v2_service" "worker" {
           value = env.value
         }
       }
+      # The weekly email
+      env {
+        name  = "PUBLIC_BASE_URL"
+        value = var.public_base_url
+      }
+      env {
+        name  = "APP_NAME"
+        value = var.app_name
+      }
+      env {
+        name  = "EMAIL_FROM"
+        value = var.email_from
+      }
+      env {
+        name = "RESEND_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.resend_api_key.secret_id
+            version = "latest"
+          }
+        }
+      }
 
       startup_probe {
         http_get {
@@ -94,6 +120,33 @@ resource "google_cloud_run_v2_service" "worker" {
 
   lifecycle {
     ignore_changes = [template[0].containers[0].image, client, client_version]
+  }
+
+  depends_on = [google_project_service.apis, google_secret_manager_secret_iam_member.resend_reader]
+}
+
+# Saturday 08:00 local happens between Fri 18:00 UTC (UTC+14) and Sat 20:00 UTC
+# (UTC-12); hourly Fri-Sun covers it with room to catch up after a failed run.
+resource "google_cloud_scheduler_job" "weekly" {
+  name             = "weekly-report"
+  region           = var.region
+  description      = "Saturday email: hourly call; the worker sends to whoever is due."
+  schedule         = "0 * * * 5,6,0"
+  time_zone        = "Etc/UTC"
+  attempt_deadline = "900s" # the worker's own time budget is 600 s
+
+  retry_config {
+    retry_count = 0 # the next hourly call is the retry
+  }
+
+  http_target {
+    http_method = "POST"
+    uri         = "${google_cloud_run_v2_service.worker.uri}/internal/weekly"
+
+    oidc_token {
+      service_account_email = google_service_account.tasks.email
+      audience              = google_cloud_run_v2_service.worker.uri
+    }
   }
 
   depends_on = [google_project_service.apis]

@@ -5,12 +5,16 @@
 
 Each archive month from `start` on is fetched (serially), transformed and
 written as its own gold partition, so a rerun overwrites exactly those files.
+
+The weekly job calls it again with the stored watermark: then only the
+watermark month (with its ETag: unchanged costs a 304) and newer months are
+fetched.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pyarrow.compute as pc
 
@@ -58,20 +62,36 @@ def run_backfill(
     tz: str,
     start: date,
     root: str = STORAGE_ROOT,
+    watermark: dict | None = None,
 ) -> BackfillResult:
+    """Load archive months from `start` on, or only what's new since `watermark`.
+
+    `result.months` lists the months rewritten (a 304 month isn't); the
+    watermark fields always describe everything stored so far.
+    """
+    wm = watermark or {}
+    last = wm.get("last_archive")
+    result = BackfillResult(
+        last_archive=last,
+        last_archive_etag=wm.get("last_archive_etag"),
+        last_game_end_utc=wm.get("last_game_end_utc"),
+    )
     con = connect(root)
-    result = BackfillResult()
-    newest_end = None
     for archive in months_to_fetch(client.archives(username), start):
-        month = client.fetch_month(archive)
+        key = f"{archive.year}-{archive.month:02d}"
+        if last and key < last:
+            continue  # stored, and closed archive months don't change
+        month = client.fetch_month(archive, etag=result.last_archive_etag if key == last else None)
+        result.last_archive, result.last_archive_etag = key, month.etag
+        if month.not_modified:
+            continue
         fact = build_fact_games(month.games, username, tz, archive.year, archive.month, con=con)
         if fact.num_rows:
             write_fact_games(con, fact, root)
             end = pc.max(fact.column("end_time_utc")).as_py()
-            newest_end = end if newest_end is None or end > newest_end else newest_end
-        key = f"{archive.year}-{archive.month:02d}"
+            prev = result.last_game_end_utc
+            if prev is None or end > datetime.fromisoformat(prev):
+                result.last_game_end_utc = end.astimezone(timezone.utc).isoformat()
         result.months.append(key)
         result.games += fact.num_rows
-        result.last_archive, result.last_archive_etag = key, month.etag
-    result.last_game_end_utc = newest_end.isoformat() if newest_end else None
     return result

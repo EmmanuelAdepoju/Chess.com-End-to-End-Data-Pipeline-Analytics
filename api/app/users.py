@@ -11,6 +11,7 @@ class UserStore(Protocol):
     def put(self, username: str, doc: dict) -> None: ...  # replaces the whole doc
     def update(self, username: str, fields: dict) -> bool: ...  # only these fields; False if no doc
     def delete(self, username: str) -> None: ...
+    def active(self) -> list[dict]: ...  # every doc with status "active"
 
 
 class GoldStore(Protocol):
@@ -42,6 +43,10 @@ class MemoryUserStore:
         with self._lock:
             self.docs.pop(username, None)
 
+    def active(self) -> list[dict]:
+        with self._lock:
+            return [dict(d) for d in self.docs.values() if d.get("status") == "active"]
+
 
 class FirestoreUserStore:
     COLLECTION = "users"
@@ -67,6 +72,11 @@ class FirestoreUserStore:
 
     def delete(self, username: str) -> None:
         self._docs.document(username).delete()
+
+    def active(self) -> list[dict]:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        return [s.to_dict() for s in self._docs.where(filter=FieldFilter("status", "==", "active")).stream()]
 
 
 def gold_prefix(username: str) -> str:

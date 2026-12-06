@@ -45,9 +45,10 @@ Wrapped API (Cloud Run, Python, FastAPI)
 Browser plays the payload with @remotion/player using the SAME components as video/
 
 Subscriber path
-  POST /api/subscribe -> Firestore users/<u> -> Cloud Tasks -> backfill (Cloud Run)
-  Cloud Scheduler (weekly) -> Cloud Run Job: per active user fetch since watermark,
-      write gold partitions in GCS, build weekly report, send email
+  POST /api/subscribe -> confirm -> Firestore users/<u> -> Cloud Tasks -> worker: backfill
+  Cloud Scheduler (hourly, Fri-Sun UTC) -> worker: for subscribers past Saturday
+      08:00 local, fetch since watermark, write gold partitions in GCS, build the
+      weekly report, send the email (the worker is one private Cloud Run service)
 
 v1.1: Cloud Tasks -> render worker (Cloud Run, Node + Remotion) -> GCS MP4 -> signed URL
 ```
@@ -220,6 +221,10 @@ that the frontend imports.
 | Email links open a page with a button; only POST acts (C3, Dec 2026) | Mail scanners prefetch links and would confirm or unsubscribe people |
 | Backfill runs in a private worker service fed by Cloud Tasks (B4, Dec 2026) | Same image as the API (`ROLE=worker`); queue concurrency 1 keeps Chess.com traffic serial; Cloud Run IAM, not app code, guards it |
 | GCS through pyarrow + ADC, no HMAC keys (B3, Dec 2026) | No secrets to manage; same code locally and on Cloud Run |
+| Weekly email runs on the private worker, not a separate Cloud Run Job (E1, Dec 2026) | One instance, one request at a time: backfills and weekly fetches never call Chess.com at once. Nothing extra to deploy |
+| Sent Saturday 08:00 subscriber-local; Scheduler calls hourly Fri–Sun UTC (E1, Dec 2026) | Saturday 08:00 falls between Fri 18:00 UTC (UTC+14) and Sat 20:00 UTC (UTC−12); the spare hours retry a failed run, until Monday 00:00 local |
+| Never sent twice: `last_report_week` per user, plus a Resend idempotency key per user and week (E1, Dec 2026) | The key covers a crash between sending and recording. Verified live: a forced rerun produced no second email |
+| Quiet week = no email; 4 in a row mark the subscriber paused; the next week with games resumes (E3, Dec 2026) | Emmanuel's rule. A quiet week costs two Chess.com requests (archives list + an ETag 304) and no gold read |
 | Wrapped cache payload in the Firestore doc, not GCS (Dec 2026) | ~10 KB per payload; one read per hit (0.5 s vs 1.0 s), 50k free reads/day; TTL policy replaces the bucket lifecycle |
 
 ## 5. Things the data taught us
@@ -357,6 +362,10 @@ phases B–D can overlap once A is done.
   failure mustn't stop the rest.
 - [ ] **E2. Email:** provider SDK, HTML template in the Wrapped look,
   unsubscribe link in every email, SPF/DKIM/DMARC on the sending domain.
+  *Status (Dec 2026): built and verified live through Resend (`api/app/weekly_email.py`,
+  with List-Unsubscribe one-click headers). Still sending from
+  `onboarding@resend.dev`, which only delivers to the Resend account owner:
+  verify the product's sending domain (SPF/DKIM/DMARC) and set `email_from`.*
 - [ ] **E3. "Active" rule** (see §8) applied: e.g. skip users with no games in
   the window, and pause after N quiet weeks.
 
@@ -415,7 +424,10 @@ phases B–D can overlap once A is done.
   copy as exact.
 - `hours_played` comes from PGN start/end of live games; daily games are excluded.
 - Rating series is end-of-day ratings, downsampled to ≤60 points.
-- Persona rules and every threshold are first guesses.
+- Persona rules and every threshold are first guesses (Wrapped and weekly).
+- "Paused" (4 quiet weeks) is recorded on the subscriber but changes nothing
+  yet: quiet weeks already send nothing. It's the hook for a "we've paused
+  your review" notice or a manage-page status, if wanted.
 - The archive-month timezone explanation (US time) is a guess; the code
   doesn't depend on it.
 - Only one real archive month exists as a fixture. Add a daily-games fixture

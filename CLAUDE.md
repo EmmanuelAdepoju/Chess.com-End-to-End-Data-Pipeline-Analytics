@@ -9,9 +9,9 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 
 | Path | What | Status |
 |---|---|---|
-| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload | Built, 57 tests (+1 opt-in live GCS) |
-| `pipeline/contracts/` | Wrapped data contract (JSON Schema, TS types, examples) | v1.0.0 |
-| `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private backfill worker (`ROLE=worker`) | Built (C1, C3, C4, B4), 65 tests, deployed as `wrapped-api` and `wrapped-worker` |
+| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 78 tests (+1 opt-in live GCS) |
+| `pipeline/contracts/` | Data contracts: Wrapped (JSON Schema, TS types, examples) and weekly report (schema, examples) | both v1.0.0 |
+| `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private worker (`ROLE=worker`): backfills and the Saturday email | Built (C1, C3, C4, B4, E1-E3), 87 tests, deployed as `wrapped-api` and `wrapped-worker` |
 | `infra/` | Terraform for the shared GCP pieces | Applied |
 | `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
@@ -22,7 +22,8 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-Not built yet: weekly report (B5) and job (E1), frontend, render worker.
+Not built yet: frontend, render worker. The weekly email still sends from
+`onboarding@resend.dev` until a sending domain is verified (E2).
 
 ## Commands
 
@@ -31,7 +32,8 @@ cd pipeline && pip install -r requirements.txt && python -m pytest -q
 cd api && pip install -r requirements.txt && python -m pytest -q tests
 python pipeline/run_local.py --username rhythmbear1 --tz Africa/Lagos dev_files/Data/2024-01/games.json
 CHESSCOM_CONTACT=you@example.com python pipeline/smoke_extract.py --username rhythmbear1 --year 2025 --tz Africa/Lagos  # live
-python pipeline/contracts/make_examples.py      # after changing stats.py
+python pipeline/contracts/make_examples.py      # after changing stats.py or weekly.py
+cd api && python -m app.weekly_email ../pipeline/contracts/examples/weekly/new_peak.json > /tmp/week.html  # preview the email
 cd video && npm install && npm run studio        # preview
 REMOTION_BROWSER=/usr/bin/google-chrome npm run render   # sandbox without Remotion's Chrome
 ```

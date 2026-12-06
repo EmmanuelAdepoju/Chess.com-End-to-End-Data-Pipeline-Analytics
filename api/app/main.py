@@ -34,9 +34,9 @@ from chess_pipeline.openings import default_book
 from . import pages, wiring
 from .cache import FirestoreCache, MemoryCache
 from .logging_setup import setup_logging
-from .mailer import MailError, MemoryMailer, ResendMailer
+from .mailer import MailError
 from .ratelimit import RateLimited, RateLimiter, client_ip
-from .subscriptions import EmailSettings, InvalidEmail, InvalidToken, SubscriptionService
+from .subscriptions import InvalidEmail, InvalidToken, SubscriptionService
 from .wrapped import ContractViolation, InvalidTimezone, WrappedService
 
 setup_logging()
@@ -92,16 +92,9 @@ def service_from_env(client: ChessComClient) -> WrappedService:
 
 
 def subscriptions_from_env(client: ChessComClient) -> SubscriptionService:
-    env = os.environ.get
-    if wiring.backend() == "firestore":
-        base_url = os.environ["PUBLIC_BASE_URL"]
-    else:
-        base_url = env("PUBLIC_BASE_URL", "http://localhost:8000")
-    key = env("RESEND_API_KEY")
-    mailer = ResendMailer(key, env("EMAIL_FROM", "Chess Wrapped <onboarding@resend.dev>")) if key else MemoryMailer()
-    settings = EmailSettings(app_name=env("APP_NAME", "Chess Wrapped"), public_base_url=base_url)
     return SubscriptionService(
-        client, wiring.user_store(), wiring.gold_store(), mailer, settings, queue=wiring.backfill_queue()
+        client, wiring.user_store(), wiring.gold_store(), wiring.mailer(), wiring.email_settings(),
+        queue=wiring.backfill_queue(),
     )
 
 

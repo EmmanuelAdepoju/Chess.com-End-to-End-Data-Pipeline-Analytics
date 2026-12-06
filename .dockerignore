@@ -5,4 +5,5 @@
 !pipeline/chess_pipeline
 !pipeline/requirements.txt
 !pipeline/contracts/wrapped_stats.schema.json
+!pipeline/contracts/weekly_report.schema.json
 **/__pycache__

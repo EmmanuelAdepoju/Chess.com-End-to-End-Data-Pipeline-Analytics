@@ -8,6 +8,8 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 
+from .mailer import MemoryMailer, ResendMailer
+from .subscriptions import EmailSettings
 from .tasks import CloudTasksQueue, MemoryQueue
 from .users import FirestoreUserStore, GcsGoldStore, MemoryGoldStore, MemoryUserStore
 
@@ -43,6 +45,22 @@ def storage_root() -> str:
     if backend() == "firestore":
         return f"gs://{os.environ['GOLD_BUCKET']}"
     return os.environ.get("STORAGE_ROOT", "./local_storage")
+
+
+def mailer():
+    """Resend when RESEND_API_KEY is set, else an in-memory outbox (local dev)."""
+    key = os.environ.get("RESEND_API_KEY")
+    if not key:
+        return MemoryMailer()
+    return ResendMailer(key, os.environ.get("EMAIL_FROM", "Chess Wrapped <onboarding@resend.dev>"))
+
+
+def email_settings() -> EmailSettings:
+    if backend() == "firestore":
+        base_url = os.environ["PUBLIC_BASE_URL"]  # links in emails must never point at localhost
+    else:
+        base_url = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000")
+    return EmailSettings(app_name=os.environ.get("APP_NAME", "Chess Wrapped"), public_base_url=base_url)
 
 
 def backfill_queue():
