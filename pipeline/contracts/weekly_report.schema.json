@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "weekly_report.schema.json",
+  "title": "Chess Wrapped weekly report payload",
+  "description": "One subscriber's week, built by the weekly job and rendered into the Saturday email. summary null = no games that week: no email is sent.",
+  "type": "object",
+  "required": ["contract_version", "generated_at", "player", "week", "thresholds", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "player": {
+      "type": "object",
+      "required": ["username", "timezone"],
+      "additionalProperties": false,
+      "properties": {
+        "username": { "type": "string", "description": "Lowercase Chess.com username" },
+        "timezone": { "type": "string", "description": "IANA timezone the week's dates use" }
+      }
+    },
+    "week": {
+      "type": "object",
+      "description": "Seven local days, inclusive (Saturday to Friday for the Saturday email).",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "$ref": "#/$defs/date" },
+        "end": { "$ref": "#/$defs/date" }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "description": "The cut-offs behind best/worst opening, new peaks and the insight. Informational.",
+      "additionalProperties": { "type": "number" }
+    },
+    "summary": {
+      "description": "null = no games this week.",
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/summary" }]
+    }
+  },
+
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "time_class": { "enum": ["bullet", "blitz", "rapid", "daily"] },
+
+    "rate": {
+      "type": "object",
+      "required": ["games", "wins", "losses", "draws", "win_rate"],
+      "properties": {
+        "games": { "type": "integer", "minimum": 1 },
+        "wins": { "type": "integer", "minimum": 0 },
+        "losses": { "type": "integer", "minimum": 0 },
+        "draws": { "type": "integer", "minimum": 0 },
+        "win_rate": { "type": "number", "minimum": 0, "maximum": 1, "description": "wins / games" }
+      }
+    },
+
+    "time_class_week": {
+      "allOf": [
+        { "$ref": "#/$defs/rate" },
+        {
+          "type": "object",
+          "required": ["time_class", "rating_start", "rating_end", "change", "new_peak"],
+          "properties": {
+            "time_class": { "$ref": "#/$defs/time_class" },
+            "rating_start": { "type": "integer", "description": "Last rating before the week; the first rating of the week if there is no earlier game" },
+            "rating_end": { "type": "integer", "description": "Rating after the last game of the week" },
+            "change": { "type": "integer", "description": "rating_end - rating_start" },
+            "new_peak": {
+              "anyOf": [{ "type": "integer" }, { "type": "null" }],
+              "description": "The week's best rating if it beat every earlier one (needs peak_min_history_games before the week); else null"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+
+    "opening": {
+      "description": "An opening family with the player's record in it this week.",
+      "allOf": [
+        { "$ref": "#/$defs/rate" },
+        {
+          "type": "object",
+          "required": ["family"],
+          "properties": { "family": { "type": "string" } }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "nullable_opening": { "anyOf": [{ "$ref": "#/$defs/opening" }, { "type": "null" }] },
+
+    "summary": {
+      "allOf": [
+        { "$ref": "#/$defs/rate" },
+        {
+          "type": "object",
+          "required": ["by_time_class", "best_opening", "worst_opening", "longest_win_streak", "busiest_day", "insight"],
+          "properties": {
+            "by_time_class": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Most played first",
+              "items": { "$ref": "#/$defs/time_class_week" }
+            },
+            "best_opening": {
+              "$ref": "#/$defs/nullable_opening",
+              "description": "Highest win rate among families with >= opening_min_games. Both best and worst are null unless two such families differ in win rate."
+            },
+            "worst_opening": { "$ref": "#/$defs/nullable_opening" },
+            "longest_win_streak": { "type": "integer", "minimum": 0 },
+            "busiest_day": {
+              "type": "object",
+              "required": ["date", "games"],
+              "additionalProperties": false,
+              "properties": {
+                "date": { "$ref": "#/$defs/date" },
+                "games": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "insight": {
+              "type": "object",
+              "description": "The email's headline. First rule that matches, in the order of the key enum.",
+              "required": ["key", "text"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "enum": ["new_peak", "rating_swing", "opening_leak", "win_streak", "busiest_day"] },
+                "text": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}
