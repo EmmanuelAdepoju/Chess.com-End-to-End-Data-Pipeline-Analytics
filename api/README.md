@@ -65,6 +65,26 @@ Sender: `EMAIL_FROM`, currently Resend's test sender `onboarding@resend.dev`,
 which only delivers to the Resend account's own address. **Verify a domain for
 the product in Resend and switch `email_from` in Terraform before launch.**
 
+## Backfill worker (B4)
+
+`app/worker.py`, deployed as the **private** Cloud Run service `wrapped-worker`
+(same image, `ROLE=worker`, internal ingress, runs as `cw-weekly`).
+
+1. Confirming a subscription queues a Cloud Task on the `backfill` queue
+   (`infra/worker.tf`: one task at a time, 6 attempts, 1 min to 1 h backoff).
+2. Cloud Tasks calls `POST /internal/backfill {"username"}` with an OIDC token
+   for `cw-tasks`, the only account allowed to invoke the worker.
+3. The worker fetches every archive month from `backfill_start`, writes one
+   gold partition per month (`chess_pipeline.backfill.run_backfill`), and sets
+   `backfill_status: done`, `games_stored` and the `watermark` (newest archive
+   month, its ETag, newest game end time) for the weekly job.
+
+Retries are safe: partitions are overwritten, a finished backfill is skipped,
+unsubscribed or deleted users are skipped, and if "delete my data" lands while
+a backfill is writing, the worker deletes what it wrote. Only field-level
+updates touch the user doc, so a concurrent unsubscribe is never overwritten.
+Verified live: 12 months, 2,191 games in 10 s.
+
 ## Abuse limits (C4)
 
 - **Per IP, in each instance's memory** (`app/ratelimit.py`, token buckets):
@@ -92,6 +112,9 @@ the product in Resend and switch `email_from` in Terraform before launch.**
 | `EMAIL_FROM` | `Chess Wrapped <onboarding@resend.dev>` | |
 | `APP_NAME` | `Chess Wrapped` | Name in emails and pages |
 | `RATE_SUBSCRIBES_PER_HOUR` | `5` | Sign-ups per IP, per instance |
+| `TASKS_QUEUE` | | Cloud Tasks queue path; unset = backfills queued in memory |
+| `WORKER_URL`, `TASKS_INVOKER_SA` | | Where tasks go, and the identity they're signed as |
+| `ROLE` | `api` | `worker` serves `app.worker:app` instead |
 | `GOOGLE_CLOUD_PROJECT` | from credentials | |
 | `CACHE_TTL_HOURS` | `24` | |
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |

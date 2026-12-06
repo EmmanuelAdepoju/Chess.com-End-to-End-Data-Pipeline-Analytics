@@ -9,6 +9,7 @@ from typing import Protocol
 class UserStore(Protocol):
     def get(self, username: str) -> dict | None: ...
     def put(self, username: str, doc: dict) -> None: ...  # replaces the whole doc
+    def update(self, username: str, fields: dict) -> bool: ...  # only these fields; False if no doc
     def delete(self, username: str) -> None: ...
 
 
@@ -30,6 +31,13 @@ class MemoryUserStore:
         with self._lock:
             self.docs[username] = dict(doc)
 
+    def update(self, username: str, fields: dict) -> bool:
+        with self._lock:
+            if username not in self.docs:
+                return False
+            self.docs[username].update(fields)
+            return True
+
     def delete(self, username: str) -> None:
         with self._lock:
             self.docs.pop(username, None)
@@ -47,6 +55,15 @@ class FirestoreUserStore:
 
     def put(self, username: str, doc: dict) -> None:
         self._docs.document(username).set(doc)
+
+    def update(self, username: str, fields: dict) -> bool:
+        from google.api_core.exceptions import NotFound
+
+        try:
+            self._docs.document(username).update(fields)  # fails if the doc was deleted
+        except NotFound:
+            return False
+        return True
 
     def delete(self, username: str) -> None:
         self._docs.document(username).delete()

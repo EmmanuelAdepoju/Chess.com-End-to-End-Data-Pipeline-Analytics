@@ -31,13 +31,12 @@ from starlette.concurrency import run_in_threadpool
 from chess_pipeline.extract import ChessComClient, ChessComError, ChessComUnavailable, PlayerNotFound
 from chess_pipeline.openings import default_book
 
-from . import pages
+from . import pages, wiring
 from .cache import FirestoreCache, MemoryCache
 from .logging_setup import setup_logging
 from .mailer import MailError, MemoryMailer, ResendMailer
 from .ratelimit import RateLimited, RateLimiter, client_ip
 from .subscriptions import EmailSettings, InvalidEmail, InvalidToken, SubscriptionService
-from .users import FirestoreUserStore, GcsGoldStore, MemoryGoldStore, MemoryUserStore
 from .wrapped import ContractViolation, InvalidTimezone, WrappedService
 
 setup_logging()
@@ -86,46 +85,24 @@ def _rate_limited(e: RateLimited, message: str) -> JSONResponse:
 
 # ---------------------------------------------------------------- wiring from env
 
-def _backend() -> str:
-    """BACKEND=firestore on Cloud Run (Firestore + GCS); memory for local dev."""
-    backend = os.environ.get("BACKEND") or os.environ.get("CACHE_BACKEND", "memory")
-    if backend not in ("firestore", "memory"):
-        raise ValueError(f"unknown BACKEND {backend!r}")
-    return backend
-
-
-_firestore_client = None
-
-
-def _firestore():
-    global _firestore_client
-    if _firestore_client is None:
-        from google.cloud import firestore
-
-        _firestore_client = firestore.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT"))
-    return _firestore_client
-
-
 def service_from_env(client: ChessComClient) -> WrappedService:
-    cache = FirestoreCache(_firestore()) if _backend() == "firestore" else MemoryCache()
+    cache = FirestoreCache(wiring.firestore_client()) if wiring.backend() == "firestore" else MemoryCache()
     ttl = timedelta(hours=float(os.environ.get("CACHE_TTL_HOURS", "24")))
     return WrappedService(client, cache, ttl=ttl)
 
 
 def subscriptions_from_env(client: ChessComClient) -> SubscriptionService:
     env = os.environ.get
-    if _backend() == "firestore":
-        from google.cloud import storage
-
-        users = FirestoreUserStore(_firestore())
-        gold = GcsGoldStore(storage.Client(project=env("GOOGLE_CLOUD_PROJECT")), os.environ["GOLD_BUCKET"])
+    if wiring.backend() == "firestore":
         base_url = os.environ["PUBLIC_BASE_URL"]
     else:
-        users, gold, base_url = MemoryUserStore(), MemoryGoldStore(), env("PUBLIC_BASE_URL", "http://localhost:8000")
+        base_url = env("PUBLIC_BASE_URL", "http://localhost:8000")
     key = env("RESEND_API_KEY")
     mailer = ResendMailer(key, env("EMAIL_FROM", "Chess Wrapped <onboarding@resend.dev>")) if key else MemoryMailer()
     settings = EmailSettings(app_name=env("APP_NAME", "Chess Wrapped"), public_base_url=base_url)
-    return SubscriptionService(client, users, gold, mailer, settings)
+    return SubscriptionService(
+        client, wiring.user_store(), wiring.gold_store(), mailer, settings, queue=wiring.backfill_queue()
+    )
 
 
 # ---------------------------------------------------------------- app

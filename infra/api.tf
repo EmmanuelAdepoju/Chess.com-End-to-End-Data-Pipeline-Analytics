@@ -51,6 +51,18 @@ resource "google_cloud_run_v2_service" "api" {
         value = var.email_from
       }
       env {
+        name  = "TASKS_QUEUE"
+        value = google_cloud_tasks_queue.backfill.id
+      }
+      env {
+        name  = "WORKER_URL"
+        value = google_cloud_run_v2_service.worker.uri
+      }
+      env {
+        name  = "TASKS_INVOKER_SA"
+        value = google_service_account.tasks.email
+      }
+      env {
         name = "RESEND_API_KEY"
         value_source {
           secret_key_ref {

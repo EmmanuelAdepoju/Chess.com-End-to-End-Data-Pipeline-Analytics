@@ -13,8 +13,10 @@ from .logging_setup import setup_logging
 
 def main() -> None:
     setup_logging()
+    # One image, two services: the public API, or the private worker (ROLE=worker).
+    target = "app.worker:app" if os.environ.get("ROLE") == "worker" else "app.main:app"
     uvicorn.run(
-        "app.main:app",
+        target,
         host="0.0.0.0",
         port=int(os.environ.get("PORT", "8080")),
         log_config=None,

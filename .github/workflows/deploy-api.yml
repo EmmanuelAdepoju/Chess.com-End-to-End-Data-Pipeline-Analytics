@@ -1,8 +1,9 @@
 name: Deploy API
 
-# Builds the Wrapped API image and deploys it to Cloud Run on every push to main
-# that touches it. Auth is keyless (Workload Identity Federation): the GCP side
-# only trusts pushes to main of this repo (infra/api.tf).
+# Builds the image and deploys it to both Cloud Run services (the public API and
+# the private backfill worker, ROLE=worker) on every push to main that touches
+# it. Auth is keyless (Workload Identity Federation): the GCP side only trusts
+# pushes to main of this repo (infra/api.tf).
 
 on:
   push:
@@ -64,9 +65,11 @@ jobs:
 
       - name: Deploy
         run: |
-          gcloud run deploy "${SERVICE}" \
-            --project "${PROJECT_ID}" --region "${REGION}" \
-            --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          for service in "${SERVICE}" wrapped-worker; do
+            gcloud run deploy "${service}" \
+              --project "${PROJECT_ID}" --region "${REGION}" \
+              --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          done
 
       - name: Smoke test
         run: |

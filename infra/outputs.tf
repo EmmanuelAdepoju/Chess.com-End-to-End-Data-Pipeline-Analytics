@@ -26,3 +26,7 @@ output "github_wif_provider" {
 output "github_deployer_sa" {
   value = google_service_account.deployer.email
 }
+
+output "worker_url" {
+  value = google_cloud_run_v2_service.worker.uri
+}

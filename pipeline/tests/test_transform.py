@@ -107,3 +107,15 @@ def test_rewriting_a_month_replaces_it(fact, tmp_path):
     # 4 games in this archive ended on 1 Feb UTC; they must stay in the January file.
     assert paths == [f"{root}/gold/fact_games/user=rhythmbear1/year=2024/month=01/games.parquet"]
     assert c.sql(f"SELECT count(*) FROM '{fact_glob(root, USER)}'").fetchall()[0][0] == 514
+
+
+def test_read_fact_games_round_trip(fact, tmp_path):
+    from chess_pipeline.storage import read_fact_games
+
+    root = str(tmp_path)
+    assert read_fact_games(USER, root) is None
+    write_fact_games(connect(root), fact, root)
+    back = read_fact_games(USER, root)
+    assert back.num_rows == fact.num_rows
+    assert back.schema.names == fact.schema.names  # no extra hive columns
+    assert read_fact_games("someone-else", root) is None

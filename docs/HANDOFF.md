@@ -218,6 +218,8 @@ that the frontend imports.
 | Rate limits in instance memory, not Firestore (C4, Dec 2026) | Free and no added latency; the limit x 3 instances is acceptable. 20 req/min and 10 fresh builds/hour per IP |
 | Backfill queued at confirmation, not at subscribe (C3, Dec 2026) | Unconfirmed addresses never cause Chess.com traffic or stored games |
 | Email links open a page with a button; only POST acts (C3, Dec 2026) | Mail scanners prefetch links and would confirm or unsubscribe people |
+| Backfill runs in a private worker service fed by Cloud Tasks (B4, Dec 2026) | Same image as the API (`ROLE=worker`); queue concurrency 1 keeps Chess.com traffic serial; Cloud Run IAM, not app code, guards it |
+| GCS through pyarrow + ADC, no HMAC keys (B3, Dec 2026) | No secrets to manage; same code locally and on Cloud Run |
 | Wrapped cache payload in the Firestore doc, not GCS (Dec 2026) | ~10 KB per payload; one read per hit (0.5 s vs 1.0 s), 50k free reads/day; TTL policy replaces the bucket lifecycle |
 
 ## 5. Things the data taught us

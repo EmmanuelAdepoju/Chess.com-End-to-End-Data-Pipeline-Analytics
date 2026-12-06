@@ -1,8 +1,12 @@
+import json
 from datetime import date
 
+import httpx
 import pytest
 
-from chess_pipeline.backfill import backfill_start
+from chess_pipeline.backfill import backfill_start, months_to_fetch, run_backfill
+from chess_pipeline.extract import Archive, ChessComClient
+from chess_pipeline.storage import read_fact_games
 
 
 @pytest.mark.parametrize("signup, start", [
@@ -13,3 +17,41 @@ from chess_pipeline.backfill import backfill_start
 ])
 def test_backfill_start(signup, start):
     assert backfill_start(signup) == start
+
+
+# ---------------------------------------------------------------- run_backfill
+
+BASE = "https://api.chess.com/pub/player/rhythmbear1/games"
+
+
+def _archive(y, m):
+    return Archive(y, m, f"{BASE}/{y}/{m:02d}")
+
+
+def test_months_to_fetch():
+    archives = [_archive(2023, 12), _archive(2024, 1), _archive(2024, 3), _archive(2023, 6)]
+    keys = [(a.year, a.month) for a in months_to_fetch(archives, date(2024, 1, 1))]
+    assert keys == [(2024, 1), (2024, 3)]
+
+
+def test_run_backfill_writes_one_partition_per_month(sample_games, tmp_path):
+    # Two archive months: the real 2024-01 sample, and an empty 2024-02.
+    def handler(request):
+        url = str(request.url)
+        if url.endswith("/archives"):
+            return httpx.Response(200, json={"archives": [f"{BASE}/2023/12", f"{BASE}/2024/01", f"{BASE}/2024/02"]})
+        if url.endswith("/2024/01"):
+            return httpx.Response(200, json={"games": sample_games}, headers={"etag": 'W/"jan"'})
+        if url.endswith("/2024/02"):
+            return httpx.Response(200, json={"games": []}, headers={"etag": 'W/"feb"'})
+        return httpx.Response(500)  # 2023/12 is before the start: must not be fetched
+
+    client = ChessComClient(transport=httpx.MockTransport(handler), sleep=lambda _: None, max_retries=0)
+    root = str(tmp_path)
+    result = run_backfill(client, "rhythmbear1", "Africa/Lagos", date(2024, 1, 1), root)
+
+    assert result.months == ["2024-01", "2024-02"] and result.games == 514
+    assert result.last_archive == "2024-02" and result.last_archive_etag == 'W/"feb"'
+    assert result.last_game_end_utc.startswith("2024-02-01")  # the 4 games that ended 1 Feb UTC
+    assert read_fact_games("rhythmbear1", root).num_rows == 514
+    json.dumps(result.watermark())  # storable in Firestore as is

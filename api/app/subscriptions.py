@@ -32,6 +32,7 @@ from chess_pipeline.backfill import backfill_start
 from chess_pipeline.extract import ChessComClient, PlayerNotFound, normalise_username
 
 from .mailer import Email
+from .tasks import TaskQueue
 from .users import GoldStore, UserStore
 from .wrapped import validate_timezone
 
@@ -79,6 +80,7 @@ class SubscriptionService:
         mailer,
         settings: EmailSettings,
         *,
+        queue: TaskQueue | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ) -> None:
         self._client = client
@@ -86,6 +88,7 @@ class SubscriptionService:
         self._gold = gold
         self._mailer = mailer
         self._settings = settings
+        self._queue = queue
         self._clock = clock
 
     # ------------------------------------------------------------ subscribe
@@ -155,6 +158,12 @@ class SubscriptionService:
                 doc["backfill_status"] = "pending"  # picked up by the backfill worker (B4)
         self._users.put(username, doc)
         log.info("subscription confirmed user=%s first=%s", username, first_activation)
+        if doc.get("backfill_status") == "pending" and self._queue is not None:
+            try:
+                self._queue.enqueue_backfill(username)
+            except Exception:
+                # The subscription stands; the weekly job also picks up pending backfills.
+                log.exception("could not queue backfill user=%s", username)
         return doc
 
     # ------------------------------------------------------------ unsubscribe / delete
