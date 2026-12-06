@@ -31,8 +31,33 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       env {
-        name  = "CACHE_BACKEND"
+        name  = "BACKEND"
         value = "firestore"
+      }
+      env {
+        name  = "GOLD_BUCKET"
+        value = google_storage_bucket.gold.name
+      }
+      env {
+        name  = "PUBLIC_BASE_URL"
+        value = var.public_base_url
+      }
+      env {
+        name  = "APP_NAME"
+        value = var.app_name
+      }
+      env {
+        name  = "EMAIL_FROM"
+        value = var.email_from
+      }
+      env {
+        name = "RESEND_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.resend_api_key.secret_id
+            version = "latest"
+          }
+        }
       }
       env {
         name  = "GOOGLE_CLOUD_PROJECT"
@@ -61,7 +86,7 @@ resource "google_cloud_run_v2_service" "api" {
     ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [google_project_service.apis, google_secret_manager_secret_iam_member.resend_reader]
 }
 
 # Public: the site (Firebase Hosting rewrite) calls it without auth.

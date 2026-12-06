@@ -11,7 +11,7 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 |---|---|---|
 | `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload | Built, 50 tests |
 | `pipeline/contracts/` | Wrapped data contract (JSON Schema, TS types, examples) | v1.0.0 |
-| `api/` | FastAPI on Cloud Run: `POST /api/wrapped` with a Firestore cache | Built (C1, C4), 35 tests, deployed to Cloud Run `wrapped-api` |
+| `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits | Built (C1, C3, C4), 54 tests, deployed to Cloud Run `wrapped-api` |
 | `infra/` | Terraform for the shared GCP pieces | Applied |
 | `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
@@ -22,7 +22,7 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-Not built yet: subscribe API, render worker, frontend, weekly job.
+Not built yet: backfill worker (B4), weekly job, frontend, render worker.
 
 ## Commands
 

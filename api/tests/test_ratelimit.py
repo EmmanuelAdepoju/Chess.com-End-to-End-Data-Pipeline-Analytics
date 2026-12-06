@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from app.main import create_app
+from app.main import Limits, create_app
 from app.ratelimit import RateLimited, RateLimiter, client_ip
 
 
@@ -74,7 +74,11 @@ BODY = {"username": "rhythmbear1", "tz": "Africa/Lagos"}
 
 def _api(service, requests_per_min=20, builds_per_hour=10, clock=None):
     clock = clock or FakeClock()
-    limits = (RateLimiter(requests_per_min, 60, clock=clock), RateLimiter(builds_per_hour, 3600, clock=clock), 1)
+    limits = Limits(
+        requests=RateLimiter(requests_per_min, 60, clock=clock),
+        builds=RateLimiter(builds_per_hour, 3600, clock=clock),
+        subscribes=RateLimiter(5, 3600, clock=clock),
+    )
     return TestClient(create_app(service, limits))
 
 

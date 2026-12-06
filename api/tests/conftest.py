@@ -35,6 +35,8 @@ class FakeChessCom:
         self.calls.append(url)
         if self.down:
             return httpx.Response(503)
+        if url == f"{BASE}/rhythmbear1":
+            return httpx.Response(200, json={"username": "rhythmbear1"})
         if url == f"{BASE}/rhythmbear1/games/archives":
             return httpx.Response(200, json={"archives": [f"{BASE}/rhythmbear1/games/2024/01"]})
         if url == f"{BASE}/rhythmbear1/games/2024/01":

@@ -1,0 +1,79 @@
+"""Subscriber records (Firestore users/<username>) and their stored games (gold layer)."""
+
+from __future__ import annotations
+
+import threading
+from typing import Protocol
+
+
+class UserStore(Protocol):
+    def get(self, username: str) -> dict | None: ...
+    def put(self, username: str, doc: dict) -> None: ...  # replaces the whole doc
+    def delete(self, username: str) -> None: ...
+
+
+class GoldStore(Protocol):
+    def delete_user(self, username: str) -> int: ...  # returns objects deleted
+
+
+class MemoryUserStore:
+    def __init__(self) -> None:
+        self.docs: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def get(self, username: str) -> dict | None:
+        with self._lock:
+            doc = self.docs.get(username)
+            return dict(doc) if doc else None
+
+    def put(self, username: str, doc: dict) -> None:
+        with self._lock:
+            self.docs[username] = dict(doc)
+
+    def delete(self, username: str) -> None:
+        with self._lock:
+            self.docs.pop(username, None)
+
+
+class FirestoreUserStore:
+    COLLECTION = "users"
+
+    def __init__(self, firestore_client) -> None:
+        self._docs = firestore_client.collection(self.COLLECTION)
+
+    def get(self, username: str) -> dict | None:
+        snap = self._docs.document(username).get()
+        return snap.to_dict() if snap.exists else None
+
+    def put(self, username: str, doc: dict) -> None:
+        self._docs.document(username).set(doc)
+
+    def delete(self, username: str) -> None:
+        self._docs.document(username).delete()
+
+
+def gold_prefix(username: str) -> str:
+    """Matches chess_pipeline.storage: <root>/gold/fact_games/user=<u>/year=/month=/games.parquet."""
+    return f"gold/fact_games/user={username}/"
+
+
+class MemoryGoldStore:
+    def __init__(self) -> None:
+        self.objects: set[str] = set()
+
+    def delete_user(self, username: str) -> int:
+        gone = {o for o in self.objects if o.startswith(gold_prefix(username))}
+        self.objects -= gone
+        return len(gone)
+
+
+class GcsGoldStore:
+    def __init__(self, storage_client, bucket: str) -> None:
+        self._client = storage_client
+        self._bucket = bucket
+
+    def delete_user(self, username: str) -> int:
+        blobs = list(self._client.list_blobs(self._bucket, prefix=gold_prefix(username)))
+        for blob in blobs:
+            blob.delete()
+        return len(blobs)

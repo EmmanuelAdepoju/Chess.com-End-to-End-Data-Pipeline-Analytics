@@ -59,3 +59,21 @@ variable "github_repository_id" {
   type        = string
   default     = "910574203" # EmmanuelAdepoju/Chess.com-End-to-End-Data-Pipeline-Analytics
 }
+
+variable "public_base_url" {
+  description = "Base URL for links in emails (confirm, unsubscribe). The Cloud Run URL until the site's domain is live."
+  type        = string
+  default     = "https://wrapped-api-4pwkd3nyfa-uc.a.run.app"
+}
+
+variable "app_name" {
+  description = "Product name shown in emails and pages (placeholder until the name is decided)."
+  type        = string
+  default     = "Chess Wrapped"
+}
+
+variable "email_from" {
+  description = "Sender for emails. Resend's test sender only delivers to the Resend account's own address; switch to a verified domain before launch."
+  type        = string
+  default     = "Chess Wrapped <onboarding@resend.dev>"
+}

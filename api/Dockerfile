@@ -21,7 +21,7 @@ COPY api/app api/app
 
 ENV PYTHONPATH=/srv/api:/srv/pipeline \
     LOG_FORMAT=json \
-    CACHE_BACKEND=firestore
+    BACKEND=firestore
 
 RUN useradd --uid 10001 --no-create-home app
 USER app

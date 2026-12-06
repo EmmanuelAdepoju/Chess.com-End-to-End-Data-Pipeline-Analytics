@@ -1,8 +1,14 @@
 # api/: Wrapped API (FastAPI, Cloud Run)
 
 ```
-POST /api/wrapped  {"username": "rhythmbear1", "tz": "Africa/Lagos"}
 GET  /api/health
+POST /api/wrapped          {"username": "rhythmbear1", "tz": "Africa/Lagos"}
+POST /api/subscribe        {"username", "email", "tz"}       -> 202, confirmation email
+GET  /api/confirm          ?u=&t=  page with a Confirm button  (link in the email)
+POST /api/confirm          form u, t
+GET  /api/unsubscribe      ?u=&t=  page with Unsubscribe / Delete my data
+POST /api/unsubscribe      form, or RFC 8058 one-click
+POST /api/delete-my-data   form u, t
 ```
 
 `POST /api/wrapped` returns the Wrapped payload (contract v1,
@@ -24,12 +30,40 @@ never fails a request; it just means a rebuild.
 |---|---|---|
 | 400 | `bad_request`, `invalid_username`, `invalid_timezone` | Bad input |
 | 404 | `user_not_found` | Chess.com has no such player |
-| 429 | `rate_limited` | Too many requests or fresh builds from one IP (`Retry-After` set) |
+| 429 | `rate_limited` | Too many requests, fresh builds or sign-ups from one IP (`Retry-After` set) |
+| 400 | `invalid_email` | Subscribe: bad address |
+| 503 | `email_unavailable` | Subscribe: Resend refused or failed |
 | 503 | `chesscom_unavailable` | Chess.com kept failing after retries (`Retry-After: 60`) |
 | 502 | `chesscom_error` | Unexpected Chess.com response |
 | 500 | `internal` | Payload failed the contract (logged, not cached) |
 
 Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
+
+## Subscriptions (C3)
+
+Double opt-in, in `app/subscriptions.py`; subscribers live in Firestore `users/<username>`.
+
+1. `POST /api/subscribe` checks the Chess.com player exists, stores a *pending*
+   subscription and emails a confirmation link (Resend). The reply is the same
+   whether or not the username was already subscribed, and a confirmation for the
+   same address isn't re-sent within 10 minutes.
+2. The link opens a page with a **Confirm** button; only the POST activates.
+   Mail scanners open links on their own, so GET never changes anything.
+   Tokens are single use, valid 48 h, and only their SHA-256 is stored.
+3. Confirming sets `status: active`, the email and timezone, `backfill_start`
+   (`chess_pipeline.backfill`: 1 Jan this year, or last year when joining
+   Jan–Mar) and `backfill_status: pending`. The backfill runs only after
+   confirmation, so an unconfirmed address never causes Chess.com traffic.
+   The worker that picks it up is checklist B4.
+4. Every email will carry an unsubscribe link (`unsubscribe_token` on the doc):
+   a page with **Unsubscribe** and **Unsubscribe and delete all my data**.
+   One-click unsubscribe from mail clients (RFC 8058) posts to the same URL.
+   Delete removes the user doc and their gold partitions in GCS.
+5. A new email for an active subscriber only replaces the old one once confirmed.
+
+Sender: `EMAIL_FROM`, currently Resend's test sender `onboarding@resend.dev`,
+which only delivers to the Resend account's own address. **Verify a domain for
+the product in Resend and switch `email_from` in Terraform before launch.**
 
 ## Abuse limits (C4)
 
@@ -51,7 +85,13 @@ Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
 
 | Var | Default | |
 |---|---|---|
-| `CACHE_BACKEND` | `memory` | `firestore` on Cloud Run |
+| `BACKEND` | `memory` | `firestore` on Cloud Run (Firestore cache + users, GCS gold) |
+| `GOLD_BUCKET` | | Required with `firestore`: subscribers' stored games |
+| `PUBLIC_BASE_URL` | `http://localhost:8000` | Base for links in emails; required with `firestore` |
+| `RESEND_API_KEY` | | From Secret Manager on Cloud Run; unset = emails kept in memory |
+| `EMAIL_FROM` | `Chess Wrapped <onboarding@resend.dev>` | |
+| `APP_NAME` | `Chess Wrapped` | Name in emails and pages |
+| `RATE_SUBSCRIBES_PER_HOUR` | `5` | Sign-ups per IP, per instance |
 | `GOOGLE_CLOUD_PROJECT` | from credentials | |
 | `CACHE_TTL_HOURS` | `24` | |
 | `CHESSCOM_CONTACT` | | Contact address in the Chess.com User-Agent |
@@ -82,7 +122,7 @@ python -m pytest -q tests
 PYTHONPATH=../pipeline uvicorn app.main:app --reload
 
 # local against the real Firestore (your gcloud credentials)
-PYTHONPATH=../pipeline CACHE_BACKEND=firestore \
+PYTHONPATH=../pipeline BACKEND=firestore GOLD_BUCKET=eternal-centaur-433623-m1-gold PUBLIC_BASE_URL=http://localhost:8000 \
   GOOGLE_CLOUD_PROJECT=eternal-centaur-433623-m1 GOOGLE_CLOUD_QUOTA_PROJECT=eternal-centaur-433623-m1 \
   uvicorn app.main:app
 ```
