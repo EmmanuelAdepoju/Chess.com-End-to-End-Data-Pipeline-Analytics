@@ -192,3 +192,18 @@ def test_cloud_run_log_format():
     err = json.loads(fmt.format(rec))
     assert err["severity"] == "ERROR" and err["@type"] == ERROR_EVENT
     assert "ZeroDivisionError" in err["message"] and "reportLocation" in err["context"]
+
+
+def test_last_year_on_request(api, clock):
+    # June 2025: the default is 2025; 2024 is allowed (the empty state's "see last year" button).
+    clock.now = datetime(2025, 6, 1, tzinfo=timezone.utc)
+    resp = api.post("/api/wrapped", json={"username": "rhythmbear1", "tz": "Africa/Lagos", "year": 2024})
+    assert resp.status_code == 200 and resp.json()["player"]["year"] == 2024
+    assert resp.json()["slides"]["intro"]["games_played"] > 0
+
+
+@pytest.mark.parametrize("year", [2023, 2026])
+def test_other_years_are_refused(api, clock, year):
+    clock.now = datetime(2025, 6, 1, tzinfo=timezone.utc)
+    resp = api.post("/api/wrapped", json={"username": "rhythmbear1", "tz": "UTC", "year": year})
+    assert resp.status_code == 400 and resp.json()["error"]["code"] == "invalid_year"

@@ -2,7 +2,7 @@
 
 ```
 GET  /api/health
-POST /api/wrapped          {"username": "rhythmbear1", "tz": "Africa/Lagos"}
+POST /api/wrapped          {"username": "rhythmbear1", "tz": "Africa/Lagos", "year"?: 2025}
 POST /api/subscribe        {"username", "email", "tz"}       -> 202, confirmation email
 GET  /api/confirm          ?u=&t=  page with a Confirm button  (link in the email)
 POST /api/confirm          form u, t

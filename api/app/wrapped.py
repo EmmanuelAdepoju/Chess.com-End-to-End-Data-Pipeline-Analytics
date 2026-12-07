@@ -38,6 +38,10 @@ class InvalidTimezone(ValueError):
     pass
 
 
+class InvalidYear(ValueError):
+    pass
+
+
 class ContractViolation(RuntimeError):
     """The payload we built doesn't match the contract. Never sent to a user."""
 
@@ -86,11 +90,25 @@ class WrappedService:
         # the year (striped so the lock table never grows).
         self._stripes = [threading.Lock() for _ in range(64)]
 
-    def get(self, username: str, tz: str, before_build: Callable[[], None] | None = None) -> WrappedResult:
-        """`before_build` runs only when a fresh build is needed (e.g. a rate limit that may raise)."""
+    def get(
+        self,
+        username: str,
+        tz: str,
+        before_build: Callable[[], None] | None = None,
+        year: int | None = None,
+    ) -> WrappedResult:
+        """`before_build` runs only when a fresh build is needed (e.g. a rate limit that may raise).
+
+        `year` defaults to wrapped_year(); only that year or the one before is
+        allowed (the "see last year's instead" button), so the cache stays small.
+        """
         username = normalise_username(username)
         tz = validate_timezone(tz)
-        year = wrapped_year(self._clock(), tz)
+        default = wrapped_year(self._clock(), tz)
+        if year is None:
+            year = default
+        elif year not in (default, default - 1):
+            raise InvalidYear(year)
         key = f"{username}_{year}"
 
         hit = self._fresh(key, tz)

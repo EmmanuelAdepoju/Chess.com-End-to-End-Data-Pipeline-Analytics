@@ -37,7 +37,7 @@ from .logging_setup import setup_logging
 from .mailer import MailError
 from .ratelimit import RateLimited, RateLimiter, client_ip
 from .subscriptions import InvalidEmail, InvalidToken, SubscriptionService
-from .wrapped import ContractViolation, InvalidTimezone, WrappedService
+from .wrapped import ContractViolation, InvalidTimezone, InvalidYear, WrappedService
 
 setup_logging()
 log = logging.getLogger(__name__)
@@ -46,9 +46,12 @@ log = logging.getLogger(__name__)
 class WrappedRequest(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     tz: str = Field(default="UTC", min_length=1, max_length=64)
+    year: int | None = None  # default: last year through January, then this year
 
 
-class SubscribeRequest(WrappedRequest):
+class SubscribeRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    tz: str = Field(default="UTC", min_length=1, max_length=64)
     email: str = Field(min_length=3, max_length=254)
 
 
@@ -158,6 +161,8 @@ def create_app(
         """Shared mapping for errors both JSON endpoints can raise."""
         if isinstance(e, InvalidTimezone):
             return _error(400, "invalid_timezone", "We couldn't read your timezone. Refresh the page and try again.")
+        if isinstance(e, InvalidYear):
+            return _error(400, "invalid_year", "We can wrap this year or last year only.")
         if isinstance(e, PlayerNotFound):
             return _error(404, "user_not_found", "We couldn't find that Chess.com username. Check the spelling?")
         if isinstance(e, ValueError):  # normalise_username
@@ -179,7 +184,9 @@ def create_app(
         ip = client_ip(request, hops)
         try:
             limits.requests.take(ip)
-            result = get_service().get(body.username, body.tz, before_build=lambda: limits.builds.take(ip))
+            result = get_service().get(
+                body.username, body.tz, before_build=lambda: limits.builds.take(ip), year=body.year
+            )
         except RateLimited as e:
             log.warning("rate limited client=%s", _short_hash(ip))
             return _rate_limited(e, "You're making Wrappeds faster than we can fetch them. Try again in a few minutes.")
