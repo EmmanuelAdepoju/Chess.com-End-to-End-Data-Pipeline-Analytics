@@ -83,7 +83,11 @@ export function App() {
     return () => window.removeEventListener("popstate", open);
   }, [wrap]);
 
-  useEffect(() => window.scrollTo(0, 0), [screen.name]);
+  // Braces matter: newer browsers return a Promise from scrollTo, and an effect
+  // that returns anything but a function makes React crash on the next change.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen.name]);
 
   switch (screen.name) {
     case "landing":
