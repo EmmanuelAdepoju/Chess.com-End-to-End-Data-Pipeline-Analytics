@@ -19,6 +19,7 @@ local_storage/
 
 # Node
 node_modules/
+web/dist/
 
 # Terraform
 .terraform/

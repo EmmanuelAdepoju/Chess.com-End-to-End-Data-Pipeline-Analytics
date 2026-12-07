@@ -2,6 +2,8 @@ import React from "react";
 import { AbsoluteFill, Series } from "remotion";
 import type { Slides, WrappedStats } from "../../pipeline/contracts/wrapped-stats";
 import { theme } from "./theme";
+
+export { VIDEO } from "./theme"; // the web player uses the same size and fps
 import {
   EndingsSlide, FormatsSlide, GiantSlayerSlide, IntroSlide, OpeningsSlide,
   PersonaSlide, RatingSlide, WhenSlide,

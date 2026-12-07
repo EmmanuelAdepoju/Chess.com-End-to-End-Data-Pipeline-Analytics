@@ -1,18 +1,22 @@
 {
   "name": "chess-wrapped-video",
   "private": true,
+  "exports": {
+    ".": "./src/Wrapped.tsx"
+  },
   "scripts": {
     "studio": "remotion studio",
     "render": "remotion render Wrapped out/wrapped.mp4",
-    "render:casual": "remotion render WrappedCasual out/wrapped-casual.mp4"
+    "render:casual": "remotion render WrappedCasual out/wrapped-casual.mp4",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
-    "@remotion/cli": "^4.0.548",
+    "@remotion/cli": "4.0.548",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "^4.0.548"
+    "remotion": "4.0.548"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

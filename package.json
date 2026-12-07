@@ -1,0 +1,11 @@
+{
+  "name": "chess-wrapped",
+  "private": true,
+  "description": "npm workspaces: the Remotion video template and the web app that plays it.",
+  "workspaces": ["video", "web"],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "typecheck": "npm run typecheck -w video && npm run typecheck -w web"
+  }
+}

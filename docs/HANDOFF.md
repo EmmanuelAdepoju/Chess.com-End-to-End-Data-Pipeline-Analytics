@@ -221,6 +221,8 @@ that the frontend imports.
 | Email links open a page with a button; only POST acts (C3, Dec 2026) | Mail scanners prefetch links and would confirm or unsubscribe people |
 | Backfill runs in a private worker service fed by Cloud Tasks (B4, Dec 2026) | Same image as the API (`ROLE=worker`); queue concurrency 1 keeps Chess.com traffic serial; Cloud Run IAM, not app code, guards it |
 | GCS through pyarrow + ADC, no HMAC keys (B3, Dec 2026) | No secrets to manage; same code locally and on Cloud Run |
+| The site plays the Wrapped with `@remotion/player`, loaded on demand (D, Dec 2026) | Same composition as the MP4; landing page ~75 KB gzipped, the player chunk (~120 KB) is fetched while the API works |
+| `POST /api/wrapped` takes an optional `year`: the default or the one before only (D5, Dec 2026) | The empty state's "see last year's instead"; any other year is refused, so the cache can't be filled with old years |
 | Weekly email runs on the private worker, not a separate Cloud Run Job (E1, Dec 2026) | One instance, one request at a time: backfills and weekly fetches never call Chess.com at once. Nothing extra to deploy |
 | Sent Saturday 08:00 subscriber-local; Scheduler calls hourly Fri–Sun UTC (E1, Dec 2026) | Saturday 08:00 falls between Fri 18:00 UTC (UTC+14) and Sat 20:00 UTC (UTC−12); the spare hours retry a failed run, until Monday 00:00 local |
 | Never sent twice: `last_report_week` per user, plus a Resend idempotency key per user and week (E1, Dec 2026) | The key covers a crash between sending and recording. Verified live: a forced rerun produced no second email |
