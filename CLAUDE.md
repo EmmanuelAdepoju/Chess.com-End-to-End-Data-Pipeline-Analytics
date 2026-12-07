@@ -15,7 +15,7 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 | `infra/` | Terraform for the shared GCP pieces | Applied |
 | `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
 | `render/` | Private Cloud Run service (Node + Remotion) that renders the MP4 for download/share, fed by Cloud Tasks | Built, deployed as `wrapped-render` |
-| `web/` | The site (Vite + React + TS): landing, loading, the Wrapped in `@remotion/player`, empty/error states, weekly sign-up | Built (D1–D6), download/share; Firebase Hosting configured, not live yet (D7) |
+| `web/` | The site (Vite + React + TS): landing, loading, the Wrapped in `@remotion/player`, empty/error states, weekly sign-up | Built (D1–D8), live on Firebase Hosting: https://chess-wrapped.web.app |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
 | `airflow/` | The old Airflow + Postgres pipeline | Reference only, don't extend |
 | `dev_files/Data/2024-01/games.json` | One real archive month (514 games) used by every test and example | Fixture |
@@ -24,8 +24,7 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-Not live yet: hosting (D7) waits on Firebase being added to the project in the
-Firebase console (see infra/README.md). The weekly email still sends from
+The weekly email still sends from
 `onboarding@resend.dev` until a sending domain is verified (E2).
 
 ## Commands

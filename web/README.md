@@ -63,3 +63,8 @@ site itself is created by `infra/hosting.tf`.
 npm run build
 firebase deploy --only hosting     # firebase-tools, logged in or with ADC
 ```
+
+Pages and `index.html` are sent with `Cache-Control: no-cache` and the hashed
+`/assets/**` as immutable, so a deploy shows up on the next load and never
+leaves a cached page pointing at scripts that are gone. Deploys are by hand for
+now.

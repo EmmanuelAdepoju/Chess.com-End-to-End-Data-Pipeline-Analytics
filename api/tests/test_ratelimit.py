@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from app.main import Limits, create_app
-from app.ratelimit import RateLimited, RateLimiter, client_ip
+from app.ratelimit import FIREBASE_HOSTING_NETS, RateLimited, RateLimiter, client_ip
 
 
 class FakeClock:
@@ -65,6 +65,18 @@ def _request(xff: str | None) -> Request:
 ])
 def test_client_ip(xff, hops, ip):
     assert client_ip(_request(xff), hops) == ip
+
+
+@pytest.mark.parametrize("xff, ip", [
+    ("203.0.113.7, 142.250.32.105", "203.0.113.7"),       # via Firebase Hosting
+    ("203.0.113.7, 66.249.93.10", "203.0.113.7"),         # another Hosting range
+    ("6.6.6.6, 203.0.113.7", "203.0.113.7"),              # direct: the left entry is still ignored
+    ("142.250.32.105", "142.250.32.105"),                 # nothing left of the proxy: keep it
+    ("6.6.6.6, 142.250.1.1, 203.0.113.7", "203.0.113.7"),  # a Google address the caller wrote is ignored
+    ("garbage, 203.0.113.7", "203.0.113.7"),
+])
+def test_client_ip_behind_firebase_hosting(xff, ip):
+    assert client_ip(_request(xff), 1, FIREBASE_HOSTING_NETS) == ip
 
 
 # ---------------------------------------------------------------- endpoint

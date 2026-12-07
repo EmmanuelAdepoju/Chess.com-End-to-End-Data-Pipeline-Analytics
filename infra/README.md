@@ -39,8 +39,8 @@ printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add resend-api-key \
   code that needs them (checklist C3, C5 and E1).
 - `render.tf`: the private MP4 render service (`render/`), its queue, and its
   service account, which can only write objects in the `wrapped` bucket.
-- `hosting.tf`: Firebase on the project and the Hosting site (D7). Firebase has
-  to be added to the project once in the Firebase console first (it accepts the
-  Firebase terms, which the API can't); until then `terraform apply` gets a 403
-  on `google_firebase_project`. If the console created it, import it:
+- `hosting.tf`: Firebase on the project and the Hosting site `chess-wrapped`
+  (D7). Firebase had to be added to the project once in the Firebase console
+  (it accepts the Firebase terms, which the API can't; before that, a 403), and
+  the console-made project was then imported:
   `terraform import google_firebase_project.this projects/<project>`.

@@ -7,12 +7,28 @@ unlike a Firestore counter (a write per request).
 
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 from collections import OrderedDict
 from typing import Callable
 
 from starlette.requests import Request
+
+Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+# Where Firebase Hosting's requests to Cloud Run come from: Google's own
+# front-end ranges (www.gstatic.com/ipranges/goog.json), which Cloud customers
+# can't rent. Observed Dec 2026: 142.250.32.x and 66.249.93.x, a different
+# address on almost every request.
+FIREBASE_HOSTING_NETS: tuple[Network, ...] = (
+    ipaddress.ip_network("142.250.0.0/15"),
+    ipaddress.ip_network("66.249.64.0/19"),
+)
+
+
+def parse_nets(value: str) -> tuple[Network, ...]:
+    return tuple(ipaddress.ip_network(v.strip()) for v in value.split(",") if v.strip())
 
 
 class RateLimited(Exception):
@@ -55,15 +71,33 @@ class RateLimiter:
             raise RateLimited((1 - tokens) / self._rate)
 
 
-def client_ip(request: Request, trusted_hops: int) -> str:
+def client_ip(request: Request, trusted_hops: int, proxies: tuple[Network, ...] = ()) -> str:
     """The caller's IP, read from X-Forwarded-For.
 
     Each proxy appends the address it received the request from, so entries a
     client sends itself sit on the left and can't be trusted. With
     `trusted_hops` proxies in front of us (1 for Cloud Run alone), the real
     client is that many entries from the right.
+
+    The API is reached two ways. Through Firebase Hosting, Hosting replaces the
+    header with the visitor's address and Cloud Run appends Hosting's:
+    `<visitor>, <hosting>`. Directly, Cloud Run appends the caller's address to
+    whatever the caller sent: `<anything>, <caller>`. So step one entry left
+    only when the trusted entry is one of `proxies` (Hosting's ranges); a
+    direct caller can't make Cloud Run append a Google address.
     """
     forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-    if trusted_hops > 0 and len(forwarded) >= trusted_hops:
-        return forwarded[-trusted_hops]
-    return request.client.host if request.client else "unknown"
+    if trusted_hops <= 0 or len(forwarded) < trusted_hops:
+        return request.client.host if request.client else "unknown"
+    i = len(forwarded) - trusted_hops
+    if i > 0 and _in(forwarded[i], proxies):
+        i -= 1
+    return forwarded[i]
+
+
+def _in(address: str, nets: tuple[Network, ...]) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(ip in net for net in nets)

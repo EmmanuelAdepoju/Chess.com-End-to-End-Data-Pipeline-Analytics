@@ -146,8 +146,14 @@ duplicate.
 - The client IP is the entry Cloud Run appends to `X-Forwarded-For`
   (`TRUSTED_PROXY_HOPS=1`); anything a client sends in that header itself is
   ignored. Verified live: 30 requests with 30 spoofed addresses were still limited.
-  **When Firebase Hosting fronts the API (D7), re-check the header and set the
-  hop count to match.**
+- **Behind Firebase Hosting** (the site's calls), Hosting replaces the header
+  with the visitor's address and Cloud Run appends Hosting's own, a different
+  Google address almost every request: `<visitor>, <hosting>`. When the
+  appended entry is in Hosting's ranges (`TRUSTED_PROXY_NETS`, Google's own
+  front-end blocks, which Cloud customers can't rent), the entry to its left is
+  the visitor. A direct caller can't get a Google address appended, so the
+  spoofing guard still holds. Verified live (Dec 2026): a spoofed header sent
+  through Hosting never reached the API.
 - Each instance counts separately, so the real ceiling is limit x instances
   (max 3). Logs carry a hash of the IP, never the IP.
 - Cloud Run caps: at most 3 instances x 4 concurrent requests, and Chess.com
@@ -177,6 +183,7 @@ duplicate.
 | `RATE_REQUESTS_PER_MINUTE` | `20` | Per IP, per instance |
 | `RATE_BUILDS_PER_HOUR` | `10` | Fresh builds per IP, per instance |
 | `TRUSTED_PROXY_HOPS` | `1` | Proxies in front that append to `X-Forwarded-For` |
+| `TRUSTED_PROXY_NETS` | `142.250.0.0/15,66.249.64.0/19` | Firebase Hosting's source ranges; from these, the visitor is one entry further left |
 | `LOG_LEVEL` | `INFO` | |
 
 ## Deploy

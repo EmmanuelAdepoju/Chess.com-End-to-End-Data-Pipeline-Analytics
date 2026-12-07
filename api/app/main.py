@@ -36,7 +36,7 @@ from . import pages, wiring
 from .cache import FirestoreCache, MemoryCache
 from .logging_setup import setup_logging
 from .mailer import MailError
-from .ratelimit import RateLimited, RateLimiter, client_ip
+from .ratelimit import FIREBASE_HOSTING_NETS, RateLimited, RateLimiter, client_ip, parse_nets
 from .subscriptions import InvalidEmail, InvalidToken, SubscriptionService
 from .video import NoGames, VideoService
 from .wrapped import ContractViolation, InvalidTimezone, InvalidYear, WrappedService
@@ -64,6 +64,7 @@ class Limits:
     subscribes: RateLimiter  # confirmation emails, per IP
     trusted_hops: int = 1
     renders: RateLimiter = field(default_factory=lambda: RateLimiter(3, 3600))  # new MP4 renders, per IP
+    proxies: tuple = FIREBASE_HOSTING_NETS  # Firebase Hosting, in front of the site's calls
 
     @classmethod
     def from_env(cls) -> "Limits":
@@ -74,6 +75,7 @@ class Limits:
             subscribes=RateLimiter(int(env("RATE_SUBSCRIBES_PER_HOUR", "5")), 3600),
             trusted_hops=int(env("TRUSTED_PROXY_HOPS", "1")),
             renders=RateLimiter(int(env("RATE_RENDERS_PER_HOUR", "3")), 3600),
+            proxies=parse_nets(env("TRUSTED_PROXY_NETS", ",".join(map(str, FIREBASE_HOSTING_NETS)))),
         )
 
 
@@ -114,7 +116,7 @@ def create_app(
     video: VideoService | None = None,
 ) -> FastAPI:
     limits = limits or Limits.from_env()
-    hops = limits.trusted_hops
+    hops, proxies = limits.trusted_hops, limits.proxies
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -195,7 +197,7 @@ def create_app(
     # client serialises its own calls.
     @app.post("/api/wrapped")
     def wrapped(body: WrappedRequest, request: Request):
-        ip = client_ip(request, hops)
+        ip = client_ip(request, hops, proxies)
         try:
             limits.requests.take(ip)
             result = get_service().get(
@@ -213,7 +215,7 @@ def create_app(
     @app.post("/api/video")
     def video_file(body: WrappedRequest, request: Request):
         """Ask for the MP4; the page repeats the call until it's ready (200) or still rendering (202)."""
-        ip = client_ip(request, hops)
+        ip = client_ip(request, hops, proxies)
         gate = {"render": False}
 
         def before_render() -> None:
@@ -241,7 +243,7 @@ def create_app(
 
     @app.post("/api/subscribe", status_code=202)
     def subscribe(body: SubscribeRequest, request: Request):
-        ip = client_ip(request, hops)
+        ip = client_ip(request, hops, proxies)
         try:
             limits.requests.take(ip)
             limits.subscribes.take(ip)
@@ -271,7 +273,7 @@ def create_app(
 
     async def guarded(request: Request, action, done) -> HTMLResponse:
         try:
-            limits.requests.take(client_ip(request, hops))
+            limits.requests.take(client_ip(request, hops, proxies))
         except RateLimited:
             return HTMLResponse(pages.invalid_link(), status_code=429)
         u, t = await link_params(request)

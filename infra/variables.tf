@@ -61,9 +61,9 @@ variable "github_repository_id" {
 }
 
 variable "public_base_url" {
-  description = "Base URL for links in emails (confirm, unsubscribe). The Cloud Run URL until the site's domain is live."
+  description = "Base URL for links in emails (confirm, unsubscribe): the site, which routes /api/** to the API."
   type        = string
-  default     = "https://wrapped-api-4pwkd3nyfa-uc.a.run.app"
+  default     = "https://chess-wrapped.web.app"
 }
 
 variable "app_name" {

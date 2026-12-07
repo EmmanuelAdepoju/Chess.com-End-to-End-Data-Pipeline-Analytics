@@ -356,13 +356,13 @@ phases B–D can overlap once A is done.
   - rate limited
   - Chess.com down
 - [ ] **D6. Subscribe flow UI** + confirmation and unsubscribe pages.
-- [ ] **D7. Hosting:** Firebase Hosting with a rewrite `/api/**` → Cloud Run
+- [x] **D7. Hosting:** Firebase Hosting with a rewrite `/api/**` → Cloud Run
   (no CORS). Custom domain + HTTPS. Basic privacy page.
-  *Status (Dec 2026): `firebase.json` and `infra/hosting.tf` are ready for site
-  `chess-wrapped` (chess-wrapped.web.app). Blocked: Firebase has to be added to
-  the project once in the Firebase console (the API returns 403 until the terms
-  are accepted). Then apply, `firebase deploy --only hosting`, re-check
-  `TRUSTED_PROXY_HOPS` behind Hosting, and set `PUBLIC_BASE_URL` to the site.*
+  *Live (Dec 2026) at https://chess-wrapped.web.app (`firebase.json`,
+  `infra/hosting.tf`). Email links use it (`PUBLIC_BASE_URL`). Behind Hosting
+  the rate limiter reads the visitor from one entry further left in
+  `X-Forwarded-For` (api/README, Abuse limits); verified live. Still open: a
+  custom domain and a privacy page.*
 - [x] **D8. Download and share the video** (pulled forward from §7).
   *Done: `render/`, `POST /api/video`, `web/src/components/VideoActions.tsx`;
   verified live.*
