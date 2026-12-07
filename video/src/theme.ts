@@ -22,3 +22,7 @@ export const theme = {
 };
 
 export const VIDEO = { width: 1080, height: 1920, fps: 30 };
+
+// Printed on the closing card, so a shared video says where it came from.
+// Change it when the site moves to its own domain.
+export const SITE = "chess-wrapped.web.app";

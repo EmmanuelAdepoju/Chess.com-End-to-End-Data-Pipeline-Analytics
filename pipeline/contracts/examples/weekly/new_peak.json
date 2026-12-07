@@ -1,0 +1,78 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-06T20:02:41+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos"
+  },
+  "week": {
+    "start": "2024-01-20",
+    "end": "2024-01-26"
+  },
+  "thresholds": {
+    "opening_min_games": 3,
+    "peak_min_history_games": 20,
+    "rating_swing": 30,
+    "opening_leak_min_games": 5,
+    "opening_leak_max_win_rate": 0.35,
+    "streak_min": 5
+  },
+  "summary": {
+    "games": 183,
+    "wins": 103,
+    "losses": 79,
+    "draws": 1,
+    "win_rate": 0.5628,
+    "by_time_class": [
+      {
+        "time_class": "bullet",
+        "games": 136,
+        "wins": 75,
+        "losses": 61,
+        "draws": 0,
+        "win_rate": 0.5515,
+        "rating_start": 465,
+        "rating_end": 600,
+        "change": 135,
+        "new_peak": 600
+      },
+      {
+        "time_class": "rapid",
+        "games": 47,
+        "wins": 28,
+        "losses": 18,
+        "draws": 1,
+        "win_rate": 0.5957,
+        "rating_start": 1226,
+        "rating_end": 1301,
+        "change": 75,
+        "new_peak": 1301
+      }
+    ],
+    "best_opening": {
+      "family": "Philidor Defense",
+      "games": 8,
+      "wins": 7,
+      "losses": 1,
+      "draws": 0,
+      "win_rate": 0.875
+    },
+    "worst_opening": {
+      "family": "Caro-Kann Defense",
+      "games": 9,
+      "wins": 3,
+      "losses": 6,
+      "draws": 0,
+      "win_rate": 0.3333
+    },
+    "longest_win_streak": 5,
+    "busiest_day": {
+      "date": "2024-01-20",
+      "games": 46
+    },
+    "insight": {
+      "key": "new_peak",
+      "text": "New bullet peak: 600."
+    }
+  }
+}

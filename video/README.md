@@ -7,11 +7,14 @@ Renders the 9:16 Wrapped video from one contract payload
 - `Wrapped` composition: demo data = `contracts/examples/full.json` (all 8 slides, ~33 s)
 - `WrappedCasual`: `casual.json` (null slides skipped, shorter video)
 
+The site plays the same `Wrapped` composition in the browser (`web/`,
+`@remotion/player`), so what people watch is what the MP4 will be.
+
 A slide whose payload field is null is skipped and the video gets shorter
 (`calculateMetadata`), so one template covers heavy and light players.
 
 ```bash
-npm install
+npm install                            # from the repo root (npm workspaces)
 npm run studio                         # live preview, scrub frames
 npm run render                         # out/wrapped.mp4 from full.json
 npx remotion render Wrapped out/me.mp4 --props='{"stats": <payload json>}'

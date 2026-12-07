@@ -1,7 +1,7 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Slides, WrappedStats } from "../../../pipeline/contracts/wrapped-stats";
-import { theme } from "../theme";
+import { SITE, theme } from "../theme";
 import { Big, Card, CountUp, Rise, Slide, fmtDate, pct, useEnter } from "./common";
 
 export type SlideProps<K extends keyof Slides> = {
@@ -351,7 +351,7 @@ export const PersonaSlide: React.FC<SlideProps<"persona">> = ({ data, all, playe
           </div>
         </Rise>
       )}
-      <Rise delay={70} style={{ marginTop: 90, fontSize: 34, textAlign: "center" }}>[YOUR DOMAIN] · not affiliated with Chess.com</Rise>
+      <Rise delay={70} style={{ marginTop: 90, fontSize: 34, textAlign: "center" }}>{SITE} · not affiliated with Chess.com</Rise>
     </Slide>
   );
 };

@@ -64,3 +64,23 @@ Below 10 games in total, only `intro`, `formats` and `record` are filled.
 - **Renaming, removing, or changing a type** = major bump (2.0.0).
 - Change the schema first, then `stats.py`, then regenerate the examples
   (`python contracts/make_examples.py`). The tests fail if they drift.
+
+## Weekly report contract (v1.0.0)
+
+`weekly_report.schema.json`, built by `chess_pipeline/weekly.py` and rendered
+by the backend into the Saturday email (`api/app/weekly_email.py`), so it has
+no TypeScript mirror. Examples in `examples/weekly/`, one per headline the
+sample can produce: `new_peak`, `rating_swing`, `win_streak`, `quiet` (6 games,
+no opening comparison) and `no_games`.
+
+- `week` is 7 local days, Saturday to Friday. `summary: null` = no games, no email.
+- `by_time_class`: most played first. `rating_start` is the last rating
+  *before* the week, so the change counts the first game too. `new_peak` is set
+  only when there were ≥ 20 earlier games in that time class to beat.
+- `best_opening` / `worst_opening`: families with ≥ 3 games; both null unless
+  two of them differ in win rate.
+- `insight` is the headline, first match wins: `new_peak`, `rating_swing`
+  (main time class moved ≥ 30), `opening_leak` (≥ 5 games at ≤ 35%),
+  `win_streak` (≥ 5), else `busiest_day`.
+
+Same versioning rules as above: schema, then `weekly.py`, then the examples.

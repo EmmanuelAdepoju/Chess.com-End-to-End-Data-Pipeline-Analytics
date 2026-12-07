@@ -1,0 +1,90 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-06T20:02:42+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos"
+  },
+  "week": {
+    "start": "2023-12-30",
+    "end": "2024-01-05"
+  },
+  "thresholds": {
+    "opening_min_games": 3,
+    "peak_min_history_games": 20,
+    "rating_swing": 30,
+    "opening_leak_min_games": 5,
+    "opening_leak_max_win_rate": 0.35,
+    "streak_min": 5
+  },
+  "summary": {
+    "games": 109,
+    "wins": 61,
+    "losses": 48,
+    "draws": 0,
+    "win_rate": 0.5596,
+    "by_time_class": [
+      {
+        "time_class": "bullet",
+        "games": 75,
+        "wins": 39,
+        "losses": 36,
+        "draws": 0,
+        "win_rate": 0.52,
+        "rating_start": 513,
+        "rating_end": 502,
+        "change": -11,
+        "new_peak": null
+      },
+      {
+        "time_class": "blitz",
+        "games": 26,
+        "wins": 15,
+        "losses": 11,
+        "draws": 0,
+        "win_rate": 0.5769,
+        "rating_start": 927,
+        "rating_end": 930,
+        "change": 3,
+        "new_peak": null
+      },
+      {
+        "time_class": "rapid",
+        "games": 8,
+        "wins": 7,
+        "losses": 1,
+        "draws": 0,
+        "win_rate": 0.875,
+        "rating_start": 1111,
+        "rating_end": 1147,
+        "change": 36,
+        "new_peak": null
+      }
+    ],
+    "best_opening": {
+      "family": "Englund Gambit",
+      "games": 6,
+      "wins": 5,
+      "losses": 1,
+      "draws": 0,
+      "win_rate": 0.8333
+    },
+    "worst_opening": {
+      "family": "French Defense",
+      "games": 40,
+      "wins": 18,
+      "losses": 22,
+      "draws": 0,
+      "win_rate": 0.45
+    },
+    "longest_win_streak": 5,
+    "busiest_day": {
+      "date": "2024-01-03",
+      "games": 56
+    },
+    "insight": {
+      "key": "win_streak",
+      "text": "5 wins in a row, your best run of the week."
+    }
+  }
+}

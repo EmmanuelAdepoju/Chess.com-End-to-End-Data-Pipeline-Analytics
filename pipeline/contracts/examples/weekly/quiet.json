@@ -1,0 +1,52 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-06T20:02:42+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos"
+  },
+  "week": {
+    "start": "2024-01-06",
+    "end": "2024-01-12"
+  },
+  "thresholds": {
+    "opening_min_games": 3,
+    "peak_min_history_games": 20,
+    "rating_swing": 30,
+    "opening_leak_min_games": 5,
+    "opening_leak_max_win_rate": 0.35,
+    "streak_min": 5
+  },
+  "summary": {
+    "games": 6,
+    "wins": 3,
+    "losses": 3,
+    "draws": 0,
+    "win_rate": 0.5,
+    "by_time_class": [
+      {
+        "time_class": "blitz",
+        "games": 6,
+        "wins": 3,
+        "losses": 3,
+        "draws": 0,
+        "win_rate": 0.5,
+        "rating_start": 937,
+        "rating_end": 943,
+        "change": 6,
+        "new_peak": null
+      }
+    ],
+    "best_opening": null,
+    "worst_opening": null,
+    "longest_win_streak": 2,
+    "busiest_day": {
+      "date": "2024-01-06",
+      "games": 2
+    },
+    "insight": {
+      "key": "busiest_day",
+      "text": "Saturday was your busiest day: 2 games."
+    }
+  }
+}

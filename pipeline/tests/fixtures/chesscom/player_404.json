@@ -1,0 +1,12 @@
+{
+ "url": "https://api.chess.com/pub/player/zz-no-such-user-xq9",
+ "status": 404,
+ "headers": {
+  "etag": "W/\"bb33b6f4cf5eb2bbf9c99c803feb20bc\"",
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": {
+  "code": 0,
+  "message": "User \"zz-no-such-user-xq9\" not found."
+ }
+}

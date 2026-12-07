@@ -1,0 +1,12 @@
+# Allowlist for render/Dockerfile (used instead of the root .dockerignore).
+*
+!package.json
+!package-lock.json
+!video/package.json
+!video/src
+!video/tsconfig.json
+!web/package.json
+!render/package.json
+!render/src
+!pipeline/contracts
+**/node_modules

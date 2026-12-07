@@ -1,0 +1,21 @@
+{
+  "contract_version": "1.0.0",
+  "generated_at": "2026-12-06T20:02:43+00:00",
+  "player": {
+    "username": "rhythmbear1",
+    "timezone": "Africa/Lagos"
+  },
+  "week": {
+    "start": "2024-02-24",
+    "end": "2024-03-01"
+  },
+  "thresholds": {
+    "opening_min_games": 3,
+    "peak_min_history_games": 20,
+    "rating_swing": 30,
+    "opening_leak_min_games": 5,
+    "opening_leak_max_win_rate": 0.35,
+    "streak_min": 5
+  },
+  "summary": null
+}

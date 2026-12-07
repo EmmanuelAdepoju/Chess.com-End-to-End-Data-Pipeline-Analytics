@@ -11,10 +11,12 @@ serves both products:
 
 ```
 chess_pipeline/
+  extract.py       Chess.com PubAPI client: serial calls, retries, ETag re-fetch
   pgn.py           parse Chess.com PGN: headers, moves, clocks (Python)
   openings.py      name openings by matching moves against data/openings.csv
   transform.py     stage games (Python) -> star schema (DuckDB SQL)
-  storage.py       local folder or gs:// bucket, per-user month partitions
+  storage.py       local folder or gs:// bucket (pyarrow, ADC), per-user month partitions
+  backfill.py      subscriber backfill: start rule, months to fetch, write partitions, watermark
   stats.py         fact_games -> Wrapped payload (see contracts/)
   sql/
     fact_games.sql one row per (game_url, username)
@@ -23,7 +25,8 @@ chess_pipeline/
   data/openings.csv
 contracts/         Wrapped data contract: schema, TS types, examples, CONTRACT.md
 run_local.py       run against saved archive files
-tests/             pytest, against dev_files/Data/2024-01
+smoke_extract.py   live: fetch a real user's year -> Wrapped payload, validated
+tests/             pytest, against dev_files/Data/2024-01 and recorded API responses
 ```
 
 ## Star schema
@@ -63,7 +66,14 @@ All dims are static, so user jobs only ever write their own fact partitions:
 pip install -r requirements.txt
 python -m pytest -q
 python run_local.py --username rhythmbear1 --tz Africa/Lagos ../dev_files/Data/2024-01/games.json
+CHESSCOM_CONTACT=you@example.com python smoke_extract.py --username rhythmbear1 --year 2025 --tz Africa/Lagos
+python tests/record_chesscom.py   # re-record the API fixtures (live calls)
 ```
 
-Set `STORAGE_ROOT=gs://<bucket>` plus `GCS_HMAC_KEY_ID` / `GCS_HMAC_SECRET` for
-GCS. That path is wired but not tested yet.
+Set `STORAGE_ROOT=gs://<bucket>` to use GCS. Auth is Application Default
+Credentials (the Cloud Run service account, or `gcloud auth application-default
+login` locally); no keys. Live round trip, opt-in:
+
+```bash
+GCS_TEST_ROOT=gs://<bucket> python -m pytest tests/test_storage_gcs.py
+```

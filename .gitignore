@@ -1,0 +1,30 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*-key.json
+credentials.json
+application_default_credentials.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local pipeline output (run_local.py from the repo root)
+local_storage/
+
+# Node
+node_modules/
+web/dist/
+render/build/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.firebase/

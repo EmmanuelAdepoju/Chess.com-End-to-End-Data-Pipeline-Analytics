@@ -1,0 +1,6 @@
+project_id      = "eternal-centaur-433623-m1"
+project_number  = "692354680998"
+billing_account = "011CD6-CE0B6E-78E105"
+# region            = "us-central1"
+# budget_amount_usd = 10
+api_image       = "us-central1-docker.pkg.dev/eternal-centaur-433623-m1/chess-wrapped/wrapped-api:bootstrap-20261205"

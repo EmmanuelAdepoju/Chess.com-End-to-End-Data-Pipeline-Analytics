@@ -24,8 +24,9 @@ Contents:
 - **Subscribers:** a user can leave an email. We backfill their games, store
   them, and send a **weekly review email** while they're active.
 
-**v1.1 and later (iterate after launch):** downloadable MP4 rendered on the
-server, share card image, upload/share to socials, more slides, music. See §7.
+**v1.1 and later (iterate after launch):** share card image, direct uploads to
+socials, more slides, music. See §7. (The downloadable, shareable MP4 was
+brought forward into v1, Dec 2026.)
 
 Constraints that shaped everything: simple to run, scales to zero when idle,
 one person maintains it, cheap. It's also a portfolio piece, so the code and
@@ -41,21 +42,24 @@ Wrapped API (Cloud Run, Python, FastAPI)
   ├─ Firestore: wrapped_cache, users, jobs
   ├─ Chess.com PubAPI: archives, fetched one at a time
   ├─ pipeline/: build_fact_games -> build_wrapped  (in memory)
-  └─ GCS: stats/<user>_<year>.json   (and later the MP4s)
+  └─ GCS: videos/<user>_<year>_<hash>.mp4
 Browser plays the payload with @remotion/player using the SAME components as video/
 
 Subscriber path
-  POST /api/subscribe -> Firestore users/<u> -> Cloud Tasks -> backfill (Cloud Run)
-  Cloud Scheduler (weekly) -> Cloud Run Job: per active user fetch since watermark,
-      write gold partitions in GCS, build weekly report, send email
+  POST /api/subscribe -> confirm -> Firestore users/<u> -> Cloud Tasks -> worker: backfill
+  Cloud Scheduler (hourly, Fri-Sun UTC) -> worker: for subscribers past Saturday
+      08:00 local, fetch since watermark, write gold partitions in GCS, build the
+      weekly report, send the email (the worker is one private Cloud Run service)
 
-v1.1: Cloud Tasks -> render worker (Cloud Run, Node + Remotion) -> GCS MP4 -> signed URL
+Video path
+  POST /api/video -> Cloud Tasks -> wrapped-render (Cloud Run, Node + Remotion) -> GCS MP4
+  the page polls POST /api/video -> signed link (download) or the file (Web Share on phones)
 ```
 
 **Why the browser uses `@remotion/player` instead of a separate slide UI:** the
 video components in `video/src/slides/` already animate the payload. Playing
 them live in the page gives the Wrapped instantly with no server render, and
-the v1.1 MP4 is then a render of exactly what the user already saw. One set of
+the MP4 is then a render of exactly what the user already saw. One set of
 components, two outputs. Set `video/` up as a shared package (npm workspaces)
 that the frontend imports.
 
@@ -194,9 +198,9 @@ that the frontend imports.
   affiliated with Chess.com".
 
 ### 3.10 What's NOT built
-- No Chess.com client (`extract.py`).
-- No API, frontend, weekly job, render worker or email.
-- No Terraform, CI or Dockerfiles.
+*(As of the first handoff. Since built: the Chess.com client, the API and
+worker, the site, the weekly email, the render service, Terraform, CI and
+Dockerfiles. See `api/`, `web/`, `render/` and `infra/` READMEs.)*
 - `airflow/` is untouched and should stay as reference (or move to `legacy/`).
 
 ## 4. Decisions and why
@@ -214,6 +218,24 @@ that the frontend imports.
 | Opening names from moves + CSV | Uniform names; no scraping |
 | Browser plays `@remotion/player`; MP4 later | Instant result, one component set |
 | Firestore for users/jobs/cache | Serverless, free tier, real-time listener for job status |
+| `/api/wrapped` stays synchronous, no job queue (C2, Dec 2026) | Measured on Cloud Run: heaviest account (5,771 games) 13.9 s, typical 5–8 s; 120 s timeout |
+| Rate limits in instance memory, not Firestore (C4, Dec 2026) | Free and no added latency; the limit x 3 instances is acceptable. 20 req/min and 10 fresh builds/hour per IP |
+| Backfill queued at confirmation, not at subscribe (C3, Dec 2026) | Unconfirmed addresses never cause Chess.com traffic or stored games |
+| Email links open a page with a button; only POST acts (C3, Dec 2026) | Mail scanners prefetch links and would confirm or unsubscribe people |
+| Backfill runs in a private worker service fed by Cloud Tasks (B4, Dec 2026) | Same image as the API (`ROLE=worker`); queue concurrency 1 keeps Chess.com traffic serial; Cloud Run IAM, not app code, guards it |
+| GCS through pyarrow + ADC, no HMAC keys (B3, Dec 2026) | No secrets to manage; same code locally and on Cloud Run |
+| The site plays the Wrapped with `@remotion/player`, loaded on demand (D, Dec 2026) | Same composition as the MP4; landing page ~75 KB gzipped, the player chunk (~120 KB) is fetched while the API works |
+| `POST /api/wrapped` takes an optional `year`: the default or the one before only (D5, Dec 2026) | The empty state's "see last year's instead"; any other year is refused, so the cache can't be filled with old years |
+| Weekly email runs on the private worker, not a separate Cloud Run Job (E1, Dec 2026) | One instance, one request at a time: backfills and weekly fetches never call Chess.com at once. Nothing extra to deploy |
+| Sent Saturday 08:00 subscriber-local; Scheduler calls hourly Fri–Sun UTC (E1, Dec 2026) | Saturday 08:00 falls between Fri 18:00 UTC (UTC+14) and Sat 20:00 UTC (UTC−12); the spare hours retry a failed run, until Monday 00:00 local |
+| Never sent twice: `last_report_week` per user, plus a Resend idempotency key per user and week (E1, Dec 2026) | The key covers a crash between sending and recording. Verified live: a forced rerun produced no second email |
+| Quiet week = no email; 4 in a row mark the subscriber paused; the next week with games resumes (E3, Dec 2026) | Emmanuel's rule. A quiet week costs two Chess.com requests (archives list + an ETag 304) and no gold read |
+| MP4 download in v1, rendered on a private Cloud Run service from the same `Wrapped` composition (Dec 2026) | Emmanuel asked for download and share. 4 vCPU renders a full Wrapped in ~37 s, so the page can wait for it; no job system, the page polls `POST /api/video` |
+| Videos named by a hash of the payload, `videos/<user>_<year>_<hash>.mp4` (Dec 2026) | A repeat request is a lookup and a retried task a no-op; new games give a new file. No job ids to track; Firestore `renders/` only stops polling from queueing twice |
+| Signed links (1 h) from `cw-api` via IAM signBlob, no key file (Dec 2026) | The bucket stays private; `Content-Disposition: attachment` names the download |
+| Share the file on phones with the Web Share API, fetched before the tap (Dec 2026) | A share needs a fresh tap; the file is ~1.2 MB, so fetching it as soon as it's ready is cheap. Desktop gets the download link |
+| Firebase Hosting on the free `chess-wrapped.web.app` for now (Dec 2026) | No domain bought yet; `/api/**` rewrites to Cloud Run, so no CORS. A custom domain can be added later |
+| Wrapped cache payload in the Firestore doc, not GCS (Dec 2026) | ~10 KB per payload; one read per hit (0.5 s vs 1.0 s), 50k free reads/day; TTL policy replaces the bucket lifecycle |
 
 ## 5. Things the data taught us
 
@@ -334,8 +356,17 @@ phases B–D can overlap once A is done.
   - rate limited
   - Chess.com down
 - [ ] **D6. Subscribe flow UI** + confirmation and unsubscribe pages.
-- [ ] **D7. Hosting:** Firebase Hosting with a rewrite `/api/**` → Cloud Run
+- [x] **D7. Hosting:** Firebase Hosting with a rewrite `/api/**` → Cloud Run
   (no CORS). Custom domain + HTTPS. Basic privacy page.
+  *Live (Dec 2026) at https://chess-wrapped.web.app (`firebase.json`,
+  `infra/hosting.tf`). Email links use it (`PUBLIC_BASE_URL`). Behind Hosting
+  the rate limiter reads the visitor from one entry further left in
+  `X-Forwarded-For` (api/README, Abuse limits); verified live. Privacy page at
+  `/privacy`; deploys from `main` (`deploy-web.yml`). No custom domain, by
+  choice: the free `.web.app` address stays.*
+- [x] **D8. Download and share the video** (pulled forward from §7).
+  *Done: `render/`, `POST /api/video`, `web/src/components/VideoActions.tsx`;
+  verified live.*
 
 ### E. Subscriber weekly job
 - [ ] **E1. Cloud Run Job `weekly-report`, started by Cloud Scheduler.** It
@@ -350,6 +381,10 @@ phases B–D can overlap once A is done.
   failure mustn't stop the rest.
 - [ ] **E2. Email:** provider SDK, HTML template in the Wrapped look,
   unsubscribe link in every email, SPF/DKIM/DMARC on the sending domain.
+  *Status (Dec 2026): built and verified live through Resend (`api/app/weekly_email.py`,
+  with List-Unsubscribe one-click headers). Still sending from
+  `onboarding@resend.dev`, which only delivers to the Resend account owner:
+  verify the product's sending domain (SPF/DKIM/DMARC) and set `email_from`.*
 - [ ] **E3. "Active" rule** (see §8) applied: e.g. skip users with no games in
   the window, and pause after N quiet weeks.
 
@@ -368,17 +403,9 @@ phases B–D can overlap once A is done.
 
 ## 7. After launch (v1.1 and later)
 
-1. **Server-rendered MP4 download.**
-   - Render worker: Cloud Run service from `video/` (Dockerfile: Node 22,
-     `npx remotion browser ensure` at build, bundle at build time).
-     `POST /render {job_id, stats_uri}` → `renderMedia` → GCS → `jobs/<id>`
-     status `video_ready`.
-   - Cloud Tasks queue with `maxConcurrentDispatches` ~2.
-   - Cloud Run: concurrency 1, 2 vCPU / 4 GiB, timeout 600 s.
-   - API: signed URL. Frontend: "Download video" button watching the job.
+1. ~~Server-rendered MP4 download.~~ Done in v1 (D8): see `render/README.md`.
 2. **Share card image:** `renderStill` of the persona slide (1080×1920 and 1080×1080).
-3. **Upload / share to socials** (Web Share API on mobile first; direct
-   uploads later).
+3. **Direct uploads to socials** (the Web Share API on phones is done, D8).
 4. **Video slides still missing:** streaks/tilt, rival, accuracy. Plus music
    (licensed track, `-c:v copy` audio mux).
 5. **Design canvas frames still missing:** formats, when you play, how you win.
@@ -408,7 +435,10 @@ phases B–D can overlap once A is done.
   copy as exact.
 - `hours_played` comes from PGN start/end of live games; daily games are excluded.
 - Rating series is end-of-day ratings, downsampled to ≤60 points.
-- Persona rules and every threshold are first guesses.
+- Persona rules and every threshold are first guesses (Wrapped and weekly).
+- "Paused" (4 quiet weeks) is recorded on the subscriber but changes nothing
+  yet: quiet weeks already send nothing. It's the hook for a "we've paused
+  your review" notice or a manage-page status, if wanted.
 - The archive-month timezone explanation (US time) is a guess; the code
   doesn't depend on it.
 - Only one real archive month exists as a fixture. Add a daily-games fixture

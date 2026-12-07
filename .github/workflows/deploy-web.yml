@@ -1,0 +1,63 @@
+name: Deploy site
+
+# Builds web/ and deploys it to Firebase Hosting (https://chess-wrapped.web.app)
+# on every push to main that changes the site, the video it plays, or the
+# Hosting config. Same keyless auth as the other deploys; the deployer's
+# Hosting role is in infra/hosting.tf.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "video/**"
+      - "pipeline/contracts/wrapped-stats.ts"
+      - "firebase.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: eternal-centaur-433623-m1
+  WIF_PROVIDER: projects/692354680998/locations/global/workloadIdentityPools/github/providers/chess-wrapped
+  DEPLOYER_SA: cw-deployer@eternal-centaur-433623-m1.iam.gserviceaccount.com
+  FIREBASE_TOOLS: firebase-tools@15.38.1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Build
+        run: |
+          npm ci --no-audit --no-fund -w video -w web
+          npm run build -w web
+
+      # Writes a credentials file and points GOOGLE_APPLICATION_CREDENTIALS at
+      # it; firebase-tools picks that up, so there's no Firebase token to store.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SA }}
+
+      - name: Deploy
+        run: npx --yes "${FIREBASE_TOOLS}" deploy --only hosting --project "${PROJECT_ID}" --non-interactive
+
+      - name: Smoke test
+        run: |
+          curl -fsS https://chess-wrapped.web.app/ | grep -q '<div id="root">'
+          curl -fsS https://chess-wrapped.web.app/api/health

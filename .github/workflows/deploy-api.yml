@@ -1,0 +1,78 @@
+name: Deploy API
+
+# Builds the image and deploys it to both Cloud Run services (the public API and
+# the private backfill worker, ROLE=worker) on every push to main that touches
+# it. Auth is keyless (Workload Identity Federation): the GCP side only trusts
+# pushes to main of this repo (infra/api.tf).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "pipeline/chess_pipeline/**"
+      - "pipeline/requirements.txt"
+      - "pipeline/contracts/wrapped_stats.schema.json"
+      - "pipeline/contracts/weekly_report.schema.json"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: eternal-centaur-433623-m1
+  REGION: us-central1
+  SERVICE: wrapped-api
+  IMAGE: us-central1-docker.pkg.dev/eternal-centaur-433623-m1/chess-wrapped/wrapped-api
+  WIF_PROVIDER: projects/692354680998/locations/global/workloadIdentityPools/github/providers/chess-wrapped
+  DEPLOYER_SA: cw-deployer@eternal-centaur-433623-m1.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pipeline/requirements.txt
+            api/requirements.txt
+      - name: Test
+        working-directory: api
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -q tests
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -f api/Dockerfile -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
+
+      - name: Deploy
+        run: |
+          for service in "${SERVICE}" wrapped-worker; do
+            gcloud run deploy "${service}" \
+              --project "${PROJECT_ID}" --region "${REGION}" \
+              --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          done
+
+      - name: Smoke test
+        run: |
+          url=$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" --region "${REGION}" --format='value(status.url)')
+          curl -fsS "${url}/api/health"
