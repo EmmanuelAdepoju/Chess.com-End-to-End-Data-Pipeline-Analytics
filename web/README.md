@@ -18,6 +18,7 @@ npm run build               # typecheck + web/dist
 | Loading | `screens/Loading.tsx` | While `POST /api/wrapped` runs (1–15 s): a knight touring the board, rotating status lines |
 | Result | `screens/Result.tsx` | The Wrapped in `@remotion/player`, the video download and share buttons, the weekly-review card |
 | Empty | `screens/Empty.tsx` | `slides: null`; offers last year's Wrapped (`year` in the request) |
+| Privacy | `screens/Privacy.tsx` | `/privacy`: what's kept and for how long. **Update it when what we store changes** (subscriber fields, TTLs, processors) |
 
 The email-link pages (confirm, unsubscribe, delete) are served by the API
 (`api/app/pages.py`); Firebase Hosting routes `/api/**` there.
@@ -66,5 +67,7 @@ firebase deploy --only hosting     # firebase-tools, logged in or with ADC
 
 Pages and `index.html` are sent with `Cache-Control: no-cache` and the hashed
 `/assets/**` as immutable, so a deploy shows up on the next load and never
-leaves a cached page pointing at scripts that are gone. Deploys are by hand for
-now.
+leaves a cached page pointing at scripts that are gone.
+
+`.github/workflows/deploy-web.yml` builds and deploys on pushes to `main` that
+touch `web/`, `video/`, the contract's TS types or `firebase.json`.

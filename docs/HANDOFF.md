@@ -361,8 +361,9 @@ phases B–D can overlap once A is done.
   *Live (Dec 2026) at https://chess-wrapped.web.app (`firebase.json`,
   `infra/hosting.tf`). Email links use it (`PUBLIC_BASE_URL`). Behind Hosting
   the rate limiter reads the visitor from one entry further left in
-  `X-Forwarded-For` (api/README, Abuse limits); verified live. Still open: a
-  custom domain and a privacy page.*
+  `X-Forwarded-For` (api/README, Abuse limits); verified live. Privacy page at
+  `/privacy`; deploys from `main` (`deploy-web.yml`). No custom domain, by
+  choice: the free `.web.app` address stays.*
 - [x] **D8. Download and share the video** (pulled forward from §7).
   *Done: `render/`, `POST /api/video`, `web/src/components/VideoActions.tsx`;
   verified live.*

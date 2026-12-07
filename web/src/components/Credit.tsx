@@ -1,6 +1,6 @@
 // "Built by" line on every screen. Set the profile link here.
 const AUTHOR = "Emmanuel Adepoju";
-const PROFILE_URL: string | null = "https://www.linkedin.com/in/adepojuemmanuel/"; // LinkedIn
+export const PROFILE_URL: string | null = "https://www.linkedin.com/in/adepojuemmanuel/"; // LinkedIn
 
 export function Credit() {
   return (
@@ -11,6 +11,8 @@ export function Credit() {
       ) : (
         AUTHOR
       )}
+      <span aria-hidden="true"> · </span>
+      <a href="/privacy">Privacy</a>
       <span aria-hidden="true"> · </span>
       Not affiliated with Chess.com
     </p>

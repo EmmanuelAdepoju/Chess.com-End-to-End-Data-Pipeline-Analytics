@@ -8,9 +8,13 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { Privacy } from "./screens/Privacy";
+
+// One real path besides the app itself; Hosting serves index.html for every path.
+const isPrivacy = window.location.pathname.replace(/\/+$/, "") === "/privacy";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {isPrivacy ? <Privacy /> : <App />}
   </StrictMode>,
 );

@@ -105,6 +105,16 @@ resource "google_firestore_field" "wrapped_cache_payload" {
   index_config {}
 }
 
+# renders/<user>_<year>: what video was queued and when (api/app/video.py).
+resource "google_firestore_field" "renders_ttl" {
+  database   = google_firestore_database.default.name
+  collection = "renders"
+  field      = "expire_at"
+
+  ttl_config {}
+  index_config {}
+}
+
 resource "google_firestore_field" "wrapped_cache_ttl" {
   database   = google_firestore_database.default.name
   collection = "wrapped_cache"

@@ -10,7 +10,8 @@ The bucket deletes them after 30 days (infra/main.tf).
 
 renders/<user>_<year> (Firestore) remembers what was queued and when, so
 polling doesn't queue the same render again; after RENDER_STALE with no file,
-the render is treated as failed and the next request queues it again.
+the render is treated as failed and the next request queues it again. The
+record expires after 30 days, like the video.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ log = logging.getLogger(__name__)
 RENDER_STALE = timedelta(minutes=15)
 EXPECTED_SECONDS = 60  # a full Wrapped renders in ~40 s on the render service (4 vCPU), plus a cold start
 LINK_TTL = timedelta(hours=1)
+RECORD_TTL = timedelta(days=30)  # renders/ docs: Firestore deletes them at expire_at (infra/main.tf)
 
 
 class NoGames(Exception):
@@ -112,7 +114,7 @@ class VideoService:
         if before_render:
             before_render()
         self._queue.enqueue_render(name, payload)
-        self._renders.put(key, {"hash": digest, "object": name, "requested_at": now})
+        self._renders.put(key, {"hash": digest, "object": name, "requested_at": now, "expire_at": now + RECORD_TTL})
         log.info("render queued user=%s year=%s object=%s", user, yr, name)
         return VideoStatus("rendering")
 

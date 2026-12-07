@@ -104,6 +104,16 @@ a.btn { text-decoration: none; }
 .bar { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
 .bar-fill { height: 100%; background: var(--accent); transition: width 500ms linear; }
 
+.prose { flex: 1; margin-top: 32px; padding-bottom: 32px; max-width: 620px; }
+.prose .title { margin-top: 12px; }
+.prose h2 { margin: 32px 0 0; font-family: var(--display); font-size: 20px; font-weight: 700; }
+.prose p, .prose li { font-size: 15px; line-height: 1.6; color: var(--soft); }
+.prose p { margin: 12px 0 0; }
+.prose ul { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.prose b { color: var(--text); font-weight: 600; }
+.prose a { color: var(--accent); text-underline-offset: 3px; }
+.prose .fine { margin-top: 32px; font-size: 12px; }
+
 .credit { margin: 0; font-size: 12px; line-height: 1.5; color: var(--faint); }
 .credit a { color: var(--soft); text-underline-offset: 3px; }
 .credit a:hover { color: var(--accent); }

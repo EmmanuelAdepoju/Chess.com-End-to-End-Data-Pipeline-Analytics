@@ -27,3 +27,11 @@ resource "google_firebase_hosting_site" "web" {
 
   depends_on = [google_firebase_project.this]
 }
+
+# GitHub Actions deploys the site (.github/workflows/deploy-web.yml). Hosting
+# has no per-site IAM, so this is project-wide; the project has one site of ours.
+resource "google_project_iam_member" "deployer_hosting" {
+  project = var.project_id
+  role    = "roles/firebasehosting.admin"
+  member  = google_service_account.deployer.member
+}
