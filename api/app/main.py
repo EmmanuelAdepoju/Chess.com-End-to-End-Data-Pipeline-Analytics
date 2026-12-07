@@ -1,13 +1,14 @@
 """Wrapped API (Cloud Run).
 
     GET  /api/health
-    POST /api/wrapped          {"username", "tz"}           -> Wrapped payload (contract v1)
+    POST /api/wrapped          {"username", "tz", "year"?}  -> Wrapped payload (contract v1)
     POST /api/subscribe        {"username", "email", "tz"}  -> 202, confirmation email sent
     GET  /api/confirm          ?u=&t=  page with a Confirm button  (link in the email)
     POST /api/confirm          form u, t                     -> subscription active
     GET  /api/unsubscribe      ?u=&t=  page with Unsubscribe / Delete buttons
     POST /api/unsubscribe      form or one-click (RFC 8058)  -> unsubscribed
     POST /api/delete-my-data   form u, t                     -> subscriber and stored games deleted
+    POST /api/video            {username, tz, year?}         -> 200 ready + signed link | 202 rendering
 
 JSON errors are {"error": {"code", "message"}} with copy the frontend can show as is.
 """
@@ -18,7 +19,7 @@ import hashlib
 import logging
 import os
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from urllib.parse import parse_qs
 
@@ -37,6 +38,7 @@ from .logging_setup import setup_logging
 from .mailer import MailError
 from .ratelimit import RateLimited, RateLimiter, client_ip
 from .subscriptions import InvalidEmail, InvalidToken, SubscriptionService
+from .video import NoGames, VideoService
 from .wrapped import ContractViolation, InvalidTimezone, InvalidYear, WrappedService
 
 setup_logging()
@@ -61,6 +63,7 @@ class Limits:
     builds: RateLimiter      # fresh Wrapped builds (Chess.com traffic), per IP
     subscribes: RateLimiter  # confirmation emails, per IP
     trusted_hops: int = 1
+    renders: RateLimiter = field(default_factory=lambda: RateLimiter(3, 3600))  # new MP4 renders, per IP
 
     @classmethod
     def from_env(cls) -> "Limits":
@@ -70,6 +73,7 @@ class Limits:
             builds=RateLimiter(int(env("RATE_BUILDS_PER_HOUR", "10")), 3600),
             subscribes=RateLimiter(int(env("RATE_SUBSCRIBES_PER_HOUR", "5")), 3600),
             trusted_hops=int(env("TRUSTED_PROXY_HOPS", "1")),
+            renders=RateLimiter(int(env("RATE_RENDERS_PER_HOUR", "3")), 3600),
         )
 
 
@@ -107,6 +111,7 @@ def create_app(
     service: WrappedService | None = None,
     limits: Limits | None = None,
     subscriptions: SubscriptionService | None = None,
+    video: VideoService | None = None,
 ) -> FastAPI:
     limits = limits or Limits.from_env()
     hops = limits.trusted_hops
@@ -117,12 +122,14 @@ def create_app(
         # the first user's request, and fail fast on bad config.
         get_service()
         get_subscriptions()
+        get_video()
         default_book()
         yield
 
     app = FastAPI(title="Chess Wrapped API", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.service = service
     app.state.subscriptions = subscriptions
+    app.state.video = video
     app.state.chesscom = None
 
     # Built lazily so importing the app needs no credentials. One Chess.com
@@ -141,6 +148,13 @@ def create_app(
         if app.state.subscriptions is None:
             app.state.subscriptions = subscriptions_from_env(chesscom())
         return app.state.subscriptions
+
+    def get_video() -> VideoService:
+        if app.state.video is None:
+            app.state.video = VideoService(
+                get_service(), wiring.video_store(), wiring.render_log(), wiring.render_queue()
+            )
+        return app.state.video
 
     @app.exception_handler(RequestValidationError)
     async def bad_body(request: Request, __: RequestValidationError) -> JSONResponse:
@@ -195,6 +209,35 @@ def create_app(
         except (ValueError, ChessComError) as e:
             return chesscom_error(e, body.username)
         return JSONResponse(result.payload, headers={"X-Wrapped-Cache": "hit" if result.cache_hit else "miss"})
+
+    @app.post("/api/video")
+    def video_file(body: WrappedRequest, request: Request):
+        """Ask for the MP4; the page repeats the call until it's ready (200) or still rendering (202)."""
+        ip = client_ip(request, hops)
+        gate = {"render": False}
+
+        def before_render() -> None:
+            gate["render"] = True
+            limits.renders.take(ip)
+
+        try:
+            limits.requests.take(ip)
+            status = get_video().request(
+                body.username, body.tz, body.year,
+                before_build=lambda: limits.builds.take(ip), before_render=before_render,
+            )
+        except RateLimited as e:
+            log.warning("video rate limited client=%s render=%s", _short_hash(ip), gate["render"])
+            if gate["render"]:
+                return _rate_limited(e, "That's a lot of videos from here. Try again in an hour.")
+            return _rate_limited(e, "You're making Wrappeds faster than we can fetch them. Try again in a few minutes.")
+        except NoGames:
+            return _error(400, "no_games", "There are no games this year to make a video from.")
+        except ContractViolation:
+            return _error(500, "internal", "Something went wrong building your Wrapped. We've logged it.")
+        except (ValueError, ChessComError) as e:
+            return chesscom_error(e, body.username)
+        return JSONResponse(status.body(), status_code=200 if status.status == "ready" else 202)
 
     @app.post("/api/subscribe", status_code=202)
     def subscribe(body: SubscribeRequest, request: Request):

@@ -26,7 +26,7 @@ variable "budget_amount_usd" {
 }
 
 variable "wrapped_retention_days" {
-  description = "Days before objects in the wrapped bucket (stats JSON, later MP4s) are deleted."
+  description = "Days before objects in the wrapped bucket (the videos) are deleted."
   type        = number
   default     = 30
 }
@@ -76,4 +76,26 @@ variable "email_from" {
   description = "Sender for emails. Resend's test sender only delivers to the Resend account's own address; switch to a verified domain before launch."
   type        = string
   default     = "Chess Wrapped <onboarding@resend.dev>"
+}
+
+variable "hosting_site_id" {
+  description = "Firebase Hosting site: the site is served at https://<id>.web.app (ids are global)."
+  type        = string
+  default     = "chess-wrapped"
+}
+
+variable "render_image" {
+  description = "Image for the first deploy of wrapped-render. Later deploys come from GitHub Actions."
+  type        = string
+}
+
+variable "site_origins" {
+  description = "Where the site runs: allowed to fetch videos from the -wrapped bucket (CORS)."
+  type        = list(string)
+  default = [
+    "https://chess-wrapped.web.app",
+    "https://chess-wrapped.firebaseapp.com",
+    "http://localhost:5173",
+    "http://localhost:4173",
+  ]
 }

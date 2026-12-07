@@ -1,8 +1,12 @@
 {
   "name": "chess-wrapped",
   "private": true,
-  "description": "npm workspaces: the Remotion video template and the web app that plays it.",
-  "workspaces": ["video", "web"],
+  "description": "npm workspaces: the Remotion video template, the web app that plays it, and the MP4 render service.",
+  "workspaces": [
+    "video",
+    "web",
+    "render"
+  ],
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",

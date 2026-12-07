@@ -24,8 +24,9 @@ Contents:
 - **Subscribers:** a user can leave an email. We backfill their games, store
   them, and send a **weekly review email** while they're active.
 
-**v1.1 and later (iterate after launch):** downloadable MP4 rendered on the
-server, share card image, upload/share to socials, more slides, music. See §7.
+**v1.1 and later (iterate after launch):** share card image, direct uploads to
+socials, more slides, music. See §7. (The downloadable, shareable MP4 was
+brought forward into v1, Dec 2026.)
 
 Constraints that shaped everything: simple to run, scales to zero when idle,
 one person maintains it, cheap. It's also a portfolio piece, so the code and
@@ -41,7 +42,7 @@ Wrapped API (Cloud Run, Python, FastAPI)
   ├─ Firestore: wrapped_cache, users, jobs
   ├─ Chess.com PubAPI: archives, fetched one at a time
   ├─ pipeline/: build_fact_games -> build_wrapped  (in memory)
-  └─ GCS: stats/<user>_<year>.json   (and later the MP4s)
+  └─ GCS: videos/<user>_<year>_<hash>.mp4
 Browser plays the payload with @remotion/player using the SAME components as video/
 
 Subscriber path
@@ -50,13 +51,15 @@ Subscriber path
       08:00 local, fetch since watermark, write gold partitions in GCS, build the
       weekly report, send the email (the worker is one private Cloud Run service)
 
-v1.1: Cloud Tasks -> render worker (Cloud Run, Node + Remotion) -> GCS MP4 -> signed URL
+Video path
+  POST /api/video -> Cloud Tasks -> wrapped-render (Cloud Run, Node + Remotion) -> GCS MP4
+  the page polls POST /api/video -> signed link (download) or the file (Web Share on phones)
 ```
 
 **Why the browser uses `@remotion/player` instead of a separate slide UI:** the
 video components in `video/src/slides/` already animate the payload. Playing
 them live in the page gives the Wrapped instantly with no server render, and
-the v1.1 MP4 is then a render of exactly what the user already saw. One set of
+the MP4 is then a render of exactly what the user already saw. One set of
 components, two outputs. Set `video/` up as a shared package (npm workspaces)
 that the frontend imports.
 
@@ -195,9 +198,9 @@ that the frontend imports.
   affiliated with Chess.com".
 
 ### 3.10 What's NOT built
-- No Chess.com client (`extract.py`).
-- No API, frontend, weekly job, render worker or email.
-- No Terraform, CI or Dockerfiles.
+*(As of the first handoff. Since built: the Chess.com client, the API and
+worker, the site, the weekly email, the render service, Terraform, CI and
+Dockerfiles. See `api/`, `web/`, `render/` and `infra/` READMEs.)*
 - `airflow/` is untouched and should stay as reference (or move to `legacy/`).
 
 ## 4. Decisions and why
@@ -227,6 +230,11 @@ that the frontend imports.
 | Sent Saturday 08:00 subscriber-local; Scheduler calls hourly Fri–Sun UTC (E1, Dec 2026) | Saturday 08:00 falls between Fri 18:00 UTC (UTC+14) and Sat 20:00 UTC (UTC−12); the spare hours retry a failed run, until Monday 00:00 local |
 | Never sent twice: `last_report_week` per user, plus a Resend idempotency key per user and week (E1, Dec 2026) | The key covers a crash between sending and recording. Verified live: a forced rerun produced no second email |
 | Quiet week = no email; 4 in a row mark the subscriber paused; the next week with games resumes (E3, Dec 2026) | Emmanuel's rule. A quiet week costs two Chess.com requests (archives list + an ETag 304) and no gold read |
+| MP4 download in v1, rendered on a private Cloud Run service from the same `Wrapped` composition (Dec 2026) | Emmanuel asked for download and share. 4 vCPU renders a full Wrapped in ~37 s, so the page can wait for it; no job system, the page polls `POST /api/video` |
+| Videos named by a hash of the payload, `videos/<user>_<year>_<hash>.mp4` (Dec 2026) | A repeat request is a lookup and a retried task a no-op; new games give a new file. No job ids to track; Firestore `renders/` only stops polling from queueing twice |
+| Signed links (1 h) from `cw-api` via IAM signBlob, no key file (Dec 2026) | The bucket stays private; `Content-Disposition: attachment` names the download |
+| Share the file on phones with the Web Share API, fetched before the tap (Dec 2026) | A share needs a fresh tap; the file is ~1.2 MB, so fetching it as soon as it's ready is cheap. Desktop gets the download link |
+| Firebase Hosting on the free `chess-wrapped.web.app` for now (Dec 2026) | No domain bought yet; `/api/**` rewrites to Cloud Run, so no CORS. A custom domain can be added later |
 | Wrapped cache payload in the Firestore doc, not GCS (Dec 2026) | ~10 KB per payload; one read per hit (0.5 s vs 1.0 s), 50k free reads/day; TTL policy replaces the bucket lifecycle |
 
 ## 5. Things the data taught us
@@ -350,6 +358,14 @@ phases B–D can overlap once A is done.
 - [ ] **D6. Subscribe flow UI** + confirmation and unsubscribe pages.
 - [ ] **D7. Hosting:** Firebase Hosting with a rewrite `/api/**` → Cloud Run
   (no CORS). Custom domain + HTTPS. Basic privacy page.
+  *Status (Dec 2026): `firebase.json` and `infra/hosting.tf` are ready for site
+  `chess-wrapped` (chess-wrapped.web.app). Blocked: Firebase has to be added to
+  the project once in the Firebase console (the API returns 403 until the terms
+  are accepted). Then apply, `firebase deploy --only hosting`, re-check
+  `TRUSTED_PROXY_HOPS` behind Hosting, and set `PUBLIC_BASE_URL` to the site.*
+- [x] **D8. Download and share the video** (pulled forward from §7).
+  *Done: `render/`, `POST /api/video`, `web/src/components/VideoActions.tsx`;
+  verified live.*
 
 ### E. Subscriber weekly job
 - [ ] **E1. Cloud Run Job `weekly-report`, started by Cloud Scheduler.** It
@@ -386,17 +402,9 @@ phases B–D can overlap once A is done.
 
 ## 7. After launch (v1.1 and later)
 
-1. **Server-rendered MP4 download.**
-   - Render worker: Cloud Run service from `video/` (Dockerfile: Node 22,
-     `npx remotion browser ensure` at build, bundle at build time).
-     `POST /render {job_id, stats_uri}` → `renderMedia` → GCS → `jobs/<id>`
-     status `video_ready`.
-   - Cloud Tasks queue with `maxConcurrentDispatches` ~2.
-   - Cloud Run: concurrency 1, 2 vCPU / 4 GiB, timeout 600 s.
-   - API: signed URL. Frontend: "Download video" button watching the job.
+1. ~~Server-rendered MP4 download.~~ Done in v1 (D8): see `render/README.md`.
 2. **Share card image:** `renderStill` of the persona slide (1080×1920 and 1080×1080).
-3. **Upload / share to socials** (Web Share API on mobile first; direct
-   uploads later).
+3. **Direct uploads to socials** (the Web Share API on phones is done, D8).
 4. **Video slides still missing:** streaks/tilt, rival, accuracy. Plus music
    (licensed track, `-c:v copy` audio mux).
 5. **Design canvas frames still missing:** formats, when you play, how you win.

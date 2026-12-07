@@ -30,3 +30,11 @@ output "github_deployer_sa" {
 output "worker_url" {
   value = google_cloud_run_v2_service.worker.uri
 }
+
+output "site_url" {
+  value = google_firebase_hosting_site.web.default_url
+}
+
+output "render_url" {
+  value = google_cloud_run_v2_service.render.uri
+}

@@ -63,6 +63,18 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.tasks.email
       }
       env {
+        name  = "RENDER_QUEUE"
+        value = google_cloud_tasks_queue.render.id
+      }
+      env {
+        name  = "RENDER_URL"
+        value = google_cloud_run_v2_service.render.uri
+      }
+      env {
+        name  = "VIDEO_BUCKET"
+        value = google_storage_bucket.wrapped.name
+      }
+      env {
         name = "RESEND_API_KEY"
         value_source {
           secret_key_ref {

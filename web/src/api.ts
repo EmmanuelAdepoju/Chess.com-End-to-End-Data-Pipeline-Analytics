@@ -1,4 +1,4 @@
-// The two calls the site makes. Errors from the API are {"error": {"code", "message"}}
+// The calls the site makes. Errors from the API are {"error": {"code", "message"}}
 // with copy written to be shown as is.
 import type { WrappedStats } from "../../pipeline/contracts/wrapped-stats";
 
@@ -36,3 +36,11 @@ export const fetchWrapped = (username: string, year: number | undefined, signal?
 
 export const subscribe = (username: string, email: string) =>
   post<{ status: string; message: string }>("/api/subscribe", { username, email, tz: timezone() });
+
+export type VideoStatus =
+  | { status: "ready"; url: string; filename: string }
+  | { status: "rendering"; expected_seconds: number };
+
+/** Ask for the MP4; repeat the same call to poll (202 while it renders). */
+export const fetchVideo = (username: string, year: number, signal?: AbortSignal) =>
+  post<VideoStatus>("/api/video", { username, tz: timezone(), year }, signal);

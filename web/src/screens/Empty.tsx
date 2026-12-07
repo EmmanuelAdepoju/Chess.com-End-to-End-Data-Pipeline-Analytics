@@ -1,3 +1,4 @@
+import { Credit } from "../components/Credit";
 import { Header } from "../components/Header";
 import { SubscribeStatus, type SubscribeState } from "../components/Subscribe";
 
@@ -32,6 +33,7 @@ export function Empty({ username, year, canTryLastYear, subscribe, onLastYear, o
         </div>
         <SubscribeStatus state={subscribe} />
       </div>
+      <Credit />
     </main>
   );
 }

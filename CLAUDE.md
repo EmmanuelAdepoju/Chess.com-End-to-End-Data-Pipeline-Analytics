@@ -11,10 +11,11 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 |---|---|---|
 | `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 78 tests (+1 opt-in live GCS) |
 | `pipeline/contracts/` | Data contracts: Wrapped (JSON Schema, TS types, examples) and weekly report (schema, examples) | both v1.0.0 |
-| `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private worker (`ROLE=worker`): backfills and the Saturday email | Built (C1, C3, C4, B4, E1-E3), 90 tests, deployed as `wrapped-api` and `wrapped-worker` |
+| `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private worker (`ROLE=worker`): backfills and the Saturday email | Built (C1, C3, C4, B4, E1-E3, video), 98 tests, deployed as `wrapped-api` and `wrapped-worker` |
 | `infra/` | Terraform for the shared GCP pieces | Applied |
 | `video/` | Remotion template that renders the payload as a 9:16 video | Built, renders |
-| `web/` | The site (Vite + React + TS): landing, loading, the Wrapped in `@remotion/player`, empty/error states, weekly sign-up | Built (D1–D6), not hosted yet (D7) |
+| `render/` | Private Cloud Run service (Node + Remotion) that renders the MP4 for download/share, fed by Cloud Tasks | Built, deployed as `wrapped-render` |
+| `web/` | The site (Vite + React + TS): landing, loading, the Wrapped in `@remotion/player`, empty/error states, weekly sign-up | Built (D1–D6), download/share; Firebase Hosting configured, not live yet (D7) |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
 | `airflow/` | The old Airflow + Postgres pipeline | Reference only, don't extend |
 | `dev_files/Data/2024-01/games.json` | One real archive month (514 games) used by every test and example | Fixture |
@@ -23,7 +24,8 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-Not built yet: hosting (D7), render worker. The weekly email still sends from
+Not live yet: hosting (D7) waits on Firebase being added to the project in the
+Firebase console (see infra/README.md). The weekly email still sends from
 `onboarding@resend.dev` until a sending domain is verified (E2).
 
 ## Commands
@@ -38,6 +40,7 @@ cd api && python -m app.weekly_email ../pipeline/contracts/examples/weekly/new_p
 npm install                                      # repo root: npm workspaces video + web
 npm run dev                                      # the site, /api proxied to the deployed API
 cd video && npm run studio                       # preview the video
+npm run render:local -w render -- full /tmp/w.mp4  # the MP4 as the render service makes it (after npm run bundle -w render)
 REMOTION_BROWSER=/usr/bin/google-chrome npm run render   # sandbox without Remotion's Chrome
 ```
 

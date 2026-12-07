@@ -1,6 +1,8 @@
 import { Suspense, lazy } from "react";
 import type { WrappedStats } from "../../../pipeline/contracts/wrapped-stats";
+import { Credit } from "../components/Credit";
 import { Header } from "../components/Header";
+import { VideoActions } from "../components/VideoActions";
 import { SubscribeCard, SubscribeStatus, type SubscribeState } from "../components/Subscribe";
 
 export const loadPlayer = () => import("../WrappedPlayer");
@@ -34,8 +36,10 @@ export function Result({ stats, subscribe, askedToSubscribe, onSubscribe, onHome
             {intro.games_played.toLocaleString()} games{persona ? `. ${persona.title}.` : "."}
           </h1>
           <p className="fine">Tap the video to pause. Use the bar to skip around.</p>
+          <VideoActions key={`${username}-${year}`} username={username} year={year} />
           {askedToSubscribe ? <SubscribeStatus state={subscribe} /> : <SubscribeCard state={subscribe} onSubscribe={onSubscribe} />}
           <button type="button" className="btn outline" onClick={onHome}>Wrap another username</button>
+          <Credit />
         </aside>
       </div>
     </main>

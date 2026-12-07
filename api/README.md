@@ -3,6 +3,7 @@
 ```
 GET  /api/health
 POST /api/wrapped          {"username": "rhythmbear1", "tz": "Africa/Lagos", "year"?: 2025}
+POST /api/video            {"username", "tz", "year"?}     -> 200 signed link | 202 rendering
 POST /api/subscribe        {"username", "email", "tz"}       -> 202, confirmation email
 GET  /api/confirm          ?u=&t=  page with a Confirm button  (link in the email)
 POST /api/confirm          form u, t
@@ -30,7 +31,8 @@ never fails a request; it just means a rebuild.
 |---|---|---|
 | 400 | `bad_request`, `invalid_username`, `invalid_timezone` | Bad input |
 | 404 | `user_not_found` | Chess.com has no such player |
-| 429 | `rate_limited` | Too many requests, fresh builds or sign-ups from one IP (`Retry-After` set) |
+| 429 | `rate_limited` | Too many requests, fresh builds, renders or sign-ups from one IP (`Retry-After` set) |
+| 400 | `no_games` | Video: the year has no games, so there's nothing to render |
 | 400 | `invalid_email` | Subscribe: bad address |
 | 503 | `email_unavailable` | Subscribe: Resend refused or failed |
 | 503 | `chesscom_unavailable` | Chess.com kept failing after retries (`Retry-After: 60`) |
@@ -38,6 +40,29 @@ never fails a request; it just means a rebuild.
 | 500 | `internal` | Payload failed the contract (logged, not cached) |
 
 Errors are `{"error": {"code", "message"}}`; `message` is user-facing copy.
+
+## Video (`app/video.py`)
+
+`POST /api/video` takes the same body as `/api/wrapped` and gets the payload
+the same way (cache, or a build). The page calls it, then polls the same call.
+
+- **Ready:** `200 {"status": "ready", "url", "filename"}`. `url` is a V4 signed
+  link, valid 1 hour, that downloads `chess-wrapped-<user>-<year>.mp4`
+  (`Content-Disposition: attachment`). `cw-api` signs it through the IAM API (it
+  holds Token Creator on itself), so there's no key file.
+- **Rendering:** `202 {"status": "rendering", "expected_seconds": 60}`. The
+  first call queues a Cloud Tasks render on the private `wrapped-render` service
+  (`render/`); Firestore `renders/<user>_<year>` remembers it, so polling doesn't
+  queue it again. After 15 minutes with no file, the next call queues it again.
+- The MP4 is named by what it shows, `videos/<user>_<year>_<hash>.mp4` (hash of
+  the payload minus `generated_at`), so a rebuilt Wrapped with new games gets
+  a new video, and an unchanged one never renders twice.
+- A new render costs from the per-IP render budget (3 an hour); a video that's
+  already made doesn't.
+
+Verified live (Dec 2026): first call 202, the render took 37 s on the service,
+the link served a 1080×1920 h264 MP4 (1.2 MB) as an attachment, and the bucket's
+CORS let the site's origin fetch it.
 
 ## Subscriptions (C3)
 
@@ -140,6 +165,9 @@ duplicate.
 | `EMAIL_FROM` | `Chess Wrapped <onboarding@resend.dev>` | |
 | `APP_NAME` | `Chess Wrapped` | Name in emails and pages |
 | `RATE_SUBSCRIBES_PER_HOUR` | `5` | Sign-ups per IP, per instance |
+| `RATE_RENDERS_PER_HOUR` | `3` | New video renders per IP, per instance |
+| `VIDEO_BUCKET` | | Where the MP4s are (the `wrapped` bucket); unset = in memory |
+| `RENDER_QUEUE`, `RENDER_URL` | | Cloud Tasks render queue and the render service; unset = renders queued in memory |
 | `TASKS_QUEUE` | | Cloud Tasks queue path; unset = backfills queued in memory |
 | `WORKER_URL`, `TASKS_INVOKER_SA` | | Where tasks go, and the identity they're signed as |
 | `ROLE` | `api` | `worker` serves `app.worker:app` instead (backfills and the weekly email; it needs the email vars too) |

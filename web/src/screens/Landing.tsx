@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Board } from "../components/Board";
+import { Credit } from "../components/Credit";
 import { Header } from "../components/Header";
 import { checkEmail, checkUsername } from "../rules";
 
@@ -106,6 +107,7 @@ export function Landing({ year, initialUsername = "", initialEmail, error, onSub
             </div>
           )}
           <p className="fine">Uses public game data only. No Chess.com login needed.</p>
+          <Credit />
         </div>
       </form>
     </main>

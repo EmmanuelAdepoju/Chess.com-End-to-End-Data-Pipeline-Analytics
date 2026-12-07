@@ -1,0 +1,16 @@
+{
+  "name": "chess-wrapped-render",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "node src/bundle.mjs",
+    "start": "node src/server.mjs",
+    "render:local": "node src/render-local.mjs"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^9.0.0",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "chess-wrapped-video": "*"
+  }
+}

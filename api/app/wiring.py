@@ -10,7 +10,8 @@ from functools import lru_cache
 
 from .mailer import MemoryMailer, ResendMailer
 from .subscriptions import EmailSettings
-from .tasks import CloudTasksQueue, MemoryQueue
+from .tasks import CloudTasksQueue, CloudTasksRenderQueue, MemoryQueue
+from .video import FirestoreRenderLog, GcsVideoStore, MemoryRenderLog, MemoryRenderQueue, MemoryVideoStore
 from .users import FirestoreUserStore, GcsGoldStore, MemoryGoldStore, MemoryUserStore
 
 
@@ -74,5 +75,33 @@ def backfill_queue():
         tasks_v2.CloudTasksClient(),
         queue=queue,
         worker_url=os.environ["WORKER_URL"],
+        invoker_sa=os.environ["TASKS_INVOKER_SA"],
+    )
+
+
+def video_store():
+    """Rendered MP4s: the -wrapped bucket on Cloud Run (VIDEO_BUCKET), in memory locally."""
+    if backend() != "firestore":
+        return MemoryVideoStore()
+    from google.cloud import storage
+
+    return GcsVideoStore(storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT")), os.environ["VIDEO_BUCKET"])
+
+
+def render_log():
+    return FirestoreRenderLog(firestore_client()) if backend() == "firestore" else MemoryRenderLog()
+
+
+def render_queue():
+    """Cloud Tasks to the render service when RENDER_QUEUE is set, else an in-memory list."""
+    queue = os.environ.get("RENDER_QUEUE")
+    if not queue:
+        return MemoryRenderQueue()
+    from google.cloud import tasks_v2
+
+    return CloudTasksRenderQueue(
+        tasks_v2.CloudTasksClient(),
+        queue=queue,
+        render_url=os.environ["RENDER_URL"],
         invoker_sa=os.environ["TASKS_INVOKER_SA"],
     )

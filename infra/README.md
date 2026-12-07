@@ -37,3 +37,10 @@ printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add resend-api-key \
   it. Its location can't be changed once created.
 - Cloud Tasks queues, Scheduler jobs and the Cloud Run services are added with the
   code that needs them (checklist C3, C5 and E1).
+- `render.tf`: the private MP4 render service (`render/`), its queue, and its
+  service account, which can only write objects in the `wrapped` bucket.
+- `hosting.tf`: Firebase on the project and the Hosting site (D7). Firebase has
+  to be added to the project once in the Firebase console first (it accepts the
+  Firebase terms, which the API can't); until then `terraform apply` gets a 403
+  on `google_firebase_project`. If the console created it, import it:
+  `terraform import google_firebase_project.this projects/<project>`.

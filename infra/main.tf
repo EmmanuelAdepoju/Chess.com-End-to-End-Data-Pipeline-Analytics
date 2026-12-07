@@ -60,21 +60,22 @@ resource "google_artifact_registry_repository" "images" {
   repository_id = "chess-wrapped"
   location      = var.region
   format        = "DOCKER"
-  description   = "Container images for the Wrapped API, weekly job and render worker."
+  description   = "Container images for the Wrapped API (and worker) and the render service."
 
-  # Stay inside the 0.5 GB free storage: keep only the latest few images.
+  # Keep storage small (0.5 GB free; the render image alone is ~0.35 GB): the
+  # 2 newest versions of each image stay, older ones go after a day.
   cleanup_policies {
     id     = "keep-recent"
     action = "KEEP"
     most_recent_versions {
-      keep_count = 3
+      keep_count = 2
     }
   }
   cleanup_policies {
     id     = "delete-old"
     action = "DELETE"
     condition {
-      older_than = "604800s" # 7 days
+      older_than = "86400s" # 1 day
     }
   }
 
@@ -135,6 +136,14 @@ resource "google_storage_bucket" "wrapped" {
   storage_class               = "STANDARD"
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
+
+  # Phones fetch the MP4 (signed link) to hand it to the share sheet.
+  cors {
+    origin          = var.site_origins
+    method          = ["GET", "HEAD"]
+    response_header = ["Content-Type", "Content-Length", "Content-Disposition"]
+    max_age_seconds = 3600
+  }
 
   lifecycle_rule {
     action {

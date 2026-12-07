@@ -134,10 +134,7 @@ resource "google_cloud_scheduler_job" "weekly" {
   schedule         = "0 * * * 5,6,0"
   time_zone        = "Etc/UTC"
   attempt_deadline = "900s" # the worker's own time budget is 600 s
-
-  retry_config {
-    retry_count = 0 # the next hourly call is the retry
-  }
+  # No retry_config: the default is no retries, and the next hourly call is the retry.
 
   http_target {
     http_method = "POST"

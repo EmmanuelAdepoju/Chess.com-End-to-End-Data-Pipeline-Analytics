@@ -1,0 +1,66 @@
+name: Deploy render
+
+# Builds the render service image (render/, which bundles video/) and deploys it
+# to the private Cloud Run service `wrapped-render` on every push to main that
+# changes what the video looks like or how it's made. Same keyless auth as
+# deploy-api.yml; the deployer's rights on this service are in infra/render.tf.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "render/**"
+      - "video/**"
+      - "pipeline/contracts/wrapped-stats.ts"
+      - "package-lock.json"
+      - ".github/workflows/deploy-render.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-render
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: eternal-centaur-433623-m1
+  REGION: us-central1
+  SERVICE: wrapped-render
+  IMAGE: us-central1-docker.pkg.dev/eternal-centaur-433623-m1/chess-wrapped/wrapped-render
+  WIF_PROVIDER: projects/692354680998/locations/global/workloadIdentityPools/github/providers/chess-wrapped
+  DEPLOYER_SA: cw-deployer@eternal-centaur-433623-m1.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Typecheck the video
+        run: |
+          npm ci --no-audit --no-fund -w video
+          npm run typecheck -w video
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -f render/Dockerfile -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
+
+      - name: Deploy
+        run: |
+          gcloud run deploy "${SERVICE}" \
+            --project "${PROJECT_ID}" --region "${REGION}" \
+            --image "${IMAGE}:${GITHUB_SHA}" --quiet
