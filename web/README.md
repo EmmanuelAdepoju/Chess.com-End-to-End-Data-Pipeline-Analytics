@@ -48,7 +48,7 @@ The email-link pages (confirm, unsubscribe, delete) are served by the API
     `chess-wrapped-<user>-<year>.mp4`). After 50 minutes the link has nearly
     expired, so a click asks for a new one.
   - **Share the link** shares or copies the `?u=` page link.
-- **Credit** (`components/Credit.tsx`): "Built by Emmanuel Adepoju" and "Not
+- **Credit** (`components/Credit.tsx`): "Built by Emmanuel Adepoju" (links to LinkedIn) and "Not
   affiliated with Chess.com" at the foot of each screen.
 
 ## Hosting

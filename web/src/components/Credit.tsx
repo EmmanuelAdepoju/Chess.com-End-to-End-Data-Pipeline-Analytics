@@ -1,6 +1,6 @@
 // "Built by" line on every screen. Set the profile link here.
 const AUTHOR = "Emmanuel Adepoju";
-const PROFILE_URL: string | null = null; // LinkedIn profile, e.g. "https://www.linkedin.com/in/<handle>/"
+const PROFILE_URL: string | null = "https://www.linkedin.com/in/adepojuemmanuel/"; // LinkedIn
 
 export function Credit() {
   return (
