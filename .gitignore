@@ -27,3 +27,4 @@ render/build/
 *.tfstate
 *.tfstate.*
 *.tfplan
+.firebase/
