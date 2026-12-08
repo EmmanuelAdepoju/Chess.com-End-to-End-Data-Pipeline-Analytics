@@ -1,17 +1,18 @@
 {
-  "contract_version": "1.0.0",
-  "generated_at": "2026-12-04T08:56:26+00:00",
+  "contract_version": "1.1.0",
+  "generated_at": "2026-12-08T13:41:41+00:00",
   "player": {
     "username": "rhythmbear1",
     "timezone": "Africa/Lagos",
     "year": 2024,
     "first_game_date": "2024-01-01",
-    "last_game_date": "2024-02-01"
+    "last_game_date": "2024-04-29"
   },
   "thresholds": {
     "min_games_total": 10,
     "rating_min_games": 10,
     "opening_min_games": 10,
+    "opening_color_min_games": 10,
     "best_hour_min_games": 20,
     "tilt_min_pairs": 20,
     "tilt_session_gap_minutes": 15,
@@ -19,13 +20,19 @@
     "rival_min_games": 3,
     "clutch_seconds": 5,
     "accuracy_min_reviewed": 10,
-    "rating_series_max_points": 60
+    "rating_series_max_points": 60,
+    "best_month_min_months": 2,
+    "best_month_min_rated_games": 10,
+    "best_month_win_rate_min_games": 20,
+    "improved_opening_min_games": 8,
+    "improved_opening_min_gain": 0.05,
+    "checkmate_min_mates": 5
   },
   "slides": {
     "intro": {
-      "games_played": 514,
-      "hours_played": 60.8,
-      "days_played": 29,
+      "games_played": 1162,
+      "hours_played": 154.6,
+      "days_played": 91,
       "busiest_day": {
         "date": "2024-01-03",
         "games": 56
@@ -35,48 +42,48 @@
       "by_time_class": [
         {
           "time_class": "bullet",
-          "games": 283,
-          "share": 0.5506
+          "games": 450,
+          "share": 0.3873
         },
         {
           "time_class": "rapid",
-          "games": 143,
-          "share": 0.2782
+          "games": 386,
+          "share": 0.3322
         },
         {
           "time_class": "blitz",
-          "games": 88,
-          "share": 0.1712
+          "games": 326,
+          "share": 0.2806
         }
       ],
       "favourite_time_class": "bullet",
       "favourite_time_control": {
         "label": "2|1",
         "time_class": "bullet",
-        "games": 283
+        "games": 450
       }
     },
     "record": {
       "overall": {
-        "games": 514,
-        "wins": 271,
-        "losses": 239,
-        "draws": 4,
-        "win_rate": 0.5272
+        "games": 1162,
+        "wins": 600,
+        "losses": 541,
+        "draws": 21,
+        "win_rate": 0.5164
       },
       "as_white": {
-        "games": 257,
-        "wins": 145,
-        "losses": 112,
-        "draws": 0,
-        "win_rate": 0.5642
+        "games": 582,
+        "wins": 317,
+        "losses": 258,
+        "draws": 7,
+        "win_rate": 0.5447
       },
       "as_black": {
-        "games": 257,
-        "wins": 126,
-        "losses": 127,
-        "draws": 4,
-        "win_rate": 0.4903
+        "games": 580,
+        "wins": 283,
+        "losses": 283,
+        "draws": 14,
+        "win_rate": 0.4879
       }
     },
     "rating_journey": {
@@ -84,13 +91,13 @@
       "by_time_class": [
         {
           "time_class": "bullet",
-          "games": 283,
+          "games": 450,
           "start_rating": 513,
-          "end_rating": 574,
-          "change": 61,
+          "end_rating": 733,
+          "change": 220,
           "peak": {
-            "rating": 612,
-            "date": "2024-01-29"
+            "rating": 741,
+            "date": "2024-04-23"
           },
           "low": 464,
           "series": [
@@ -157,18 +164,62 @@
             {
               "date": "2024-01-31",
               "rating": 574
+            },
+            {
+              "date": "2024-02-05",
+              "rating": 582
+            },
+            {
+              "date": "2024-02-06",
+              "rating": 647
+            },
+            {
+              "date": "2024-02-12",
+              "rating": 641
+            },
+            {
+              "date": "2024-03-12",
+              "rating": 686
+            },
+            {
+              "date": "2024-03-14",
+              "rating": 675
+            },
+            {
+              "date": "2024-03-28",
+              "rating": 722
+            },
+            {
+              "date": "2024-04-01",
+              "rating": 698
+            },
+            {
+              "date": "2024-04-19",
+              "rating": 700
+            },
+            {
+              "date": "2024-04-20",
+              "rating": 704
+            },
+            {
+              "date": "2024-04-22",
+              "rating": 720
+            },
+            {
+              "date": "2024-04-23",
+              "rating": 733
             }
           ]
         },
         {
           "time_class": "rapid",
-          "games": 143,
+          "games": 386,
           "start_rating": 1111,
-          "end_rating": 1330,
-          "change": 219,
+          "end_rating": 1321,
+          "change": 210,
           "peak": {
-            "rating": 1343,
-            "date": "2024-01-30"
+            "rating": 1369,
+            "date": "2024-02-01"
           },
           "low": 1111,
           "series": [
@@ -222,21 +273,153 @@
             },
             {
               "date": "2024-02-01",
-              "rating": 1330
+              "rating": 1348
+            },
+            {
+              "date": "2024-02-02",
+              "rating": 1329
+            },
+            {
+              "date": "2024-02-03",
+              "rating": 1313
+            },
+            {
+              "date": "2024-02-04",
+              "rating": 1312
+            },
+            {
+              "date": "2024-02-05",
+              "rating": 1327
+            },
+            {
+              "date": "2024-02-06",
+              "rating": 1303
+            },
+            {
+              "date": "2024-02-07",
+              "rating": 1323
+            },
+            {
+              "date": "2024-02-08",
+              "rating": 1317
+            },
+            {
+              "date": "2024-02-09",
+              "rating": 1323
+            },
+            {
+              "date": "2024-02-11",
+              "rating": 1291
+            },
+            {
+              "date": "2024-02-17",
+              "rating": 1291
+            },
+            {
+              "date": "2024-02-18",
+              "rating": 1292
+            },
+            {
+              "date": "2024-02-19",
+              "rating": 1286
+            },
+            {
+              "date": "2024-02-21",
+              "rating": 1279
+            },
+            {
+              "date": "2024-02-23",
+              "rating": 1304
+            },
+            {
+              "date": "2024-02-24",
+              "rating": 1309
+            },
+            {
+              "date": "2024-02-25",
+              "rating": 1285
+            },
+            {
+              "date": "2024-02-28",
+              "rating": 1255
+            },
+            {
+              "date": "2024-03-01",
+              "rating": 1261
+            },
+            {
+              "date": "2024-03-02",
+              "rating": 1304
+            },
+            {
+              "date": "2024-03-03",
+              "rating": 1333
+            },
+            {
+              "date": "2024-03-04",
+              "rating": 1353
+            },
+            {
+              "date": "2024-03-05",
+              "rating": 1317
+            },
+            {
+              "date": "2024-03-07",
+              "rating": 1307
+            },
+            {
+              "date": "2024-03-08",
+              "rating": 1302
+            },
+            {
+              "date": "2024-03-09",
+              "rating": 1287
+            },
+            {
+              "date": "2024-03-11",
+              "rating": 1336
+            },
+            {
+              "date": "2024-03-12",
+              "rating": 1340
+            },
+            {
+              "date": "2024-04-23",
+              "rating": 1316
+            },
+            {
+              "date": "2024-04-24",
+              "rating": 1332
+            },
+            {
+              "date": "2024-04-25",
+              "rating": 1335
+            },
+            {
+              "date": "2024-04-26",
+              "rating": 1362
+            },
+            {
+              "date": "2024-04-27",
+              "rating": 1345
+            },
+            {
+              "date": "2024-04-29",
+              "rating": 1321
             }
           ]
         },
         {
           "time_class": "blitz",
-          "games": 88,
+          "games": 326,
           "start_rating": 927,
-          "end_rating": 895,
-          "change": -32,
+          "end_rating": 1022,
+          "change": 95,
           "peak": {
-            "rating": 974,
-            "date": "2024-01-02"
+            "rating": 1046,
+            "date": "2024-03-19"
           },
-          "low": 895,
+          "low": 880,
           "series": [
             {
               "date": "2024-01-02",
@@ -289,50 +472,312 @@
             {
               "date": "2024-01-19",
               "rating": 895
+            },
+            {
+              "date": "2024-02-15",
+              "rating": 883
+            },
+            {
+              "date": "2024-02-21",
+              "rating": 884
+            },
+            {
+              "date": "2024-02-29",
+              "rating": 942
+            },
+            {
+              "date": "2024-03-01",
+              "rating": 1001
+            },
+            {
+              "date": "2024-03-15",
+              "rating": 994
+            },
+            {
+              "date": "2024-03-16",
+              "rating": 1011
+            },
+            {
+              "date": "2024-03-19",
+              "rating": 1019
+            },
+            {
+              "date": "2024-03-20",
+              "rating": 978
+            },
+            {
+              "date": "2024-03-21",
+              "rating": 1003
+            },
+            {
+              "date": "2024-03-22",
+              "rating": 1009
+            },
+            {
+              "date": "2024-03-23",
+              "rating": 994
+            },
+            {
+              "date": "2024-03-25",
+              "rating": 1004
+            },
+            {
+              "date": "2024-03-26",
+              "rating": 996
+            },
+            {
+              "date": "2024-03-27",
+              "rating": 982
+            },
+            {
+              "date": "2024-03-28",
+              "rating": 941
+            },
+            {
+              "date": "2024-03-30",
+              "rating": 942
+            },
+            {
+              "date": "2024-04-04",
+              "rating": 948
+            },
+            {
+              "date": "2024-04-06",
+              "rating": 949
+            },
+            {
+              "date": "2024-04-07",
+              "rating": 928
+            },
+            {
+              "date": "2024-04-08",
+              "rating": 933
+            },
+            {
+              "date": "2024-04-09",
+              "rating": 912
+            },
+            {
+              "date": "2024-04-14",
+              "rating": 907
+            },
+            {
+              "date": "2024-04-15",
+              "rating": 928
+            },
+            {
+              "date": "2024-04-16",
+              "rating": 939
+            },
+            {
+              "date": "2024-04-17",
+              "rating": 960
+            },
+            {
+              "date": "2024-04-19",
+              "rating": 968
+            },
+            {
+              "date": "2024-04-20",
+              "rating": 1022
             }
           ]
         }
       ]
     },
+    "progress": {
+      "best_month": {
+        "time_class": "bullet",
+        "by_rating": {
+          "month": "2024-03",
+          "rating_gain": 81,
+          "win_rate": 0.5735,
+          "games": 68
+        },
+        "by_win_rate": {
+          "month": "2024-02",
+          "rating_gain": 67,
+          "win_rate": 0.5854,
+          "games": 41
+        }
+      },
+      "most_improved_opening": {
+        "family": "King's Pawn Game",
+        "top_line": "King's Pawn Game: McConnell Defense",
+        "gain": 0.15,
+        "split_date": "2024-03-01",
+        "first_half": {
+          "games": 20,
+          "win_rate": 0.6
+        },
+        "second_half": {
+          "games": 12,
+          "win_rate": 0.75
+        }
+      }
+    },
     "signature_openings": {
       "as_white": {
         "family": "Scotch Game",
-        "top_line": "Scotch Game",
-        "games": 66,
-        "wins": 39,
-        "losses": 27,
-        "draws": 0,
-        "win_rate": 0.5909
+        "top_line": "Scotch Game: Scotch Gambit",
+        "games": 179,
+        "wins": 104,
+        "losses": 69,
+        "draws": 6,
+        "win_rate": 0.581
       },
       "as_black": {
         "family": "French Defense",
         "top_line": "French Defense: Knight Variation",
-        "games": 165,
-        "wins": 78,
-        "losses": 85,
-        "draws": 2,
-        "win_rate": 0.4727
+        "games": 369,
+        "wins": 184,
+        "losses": 175,
+        "draws": 10,
+        "win_rate": 0.4986
       }
     },
     "best_and_worst_openings": {
       "min_games": 10,
       "best": {
         "family": "Philidor Defense",
-        "top_line": "Philidor Defense: Morphy Gambit",
-        "games": 21,
-        "wins": 17,
-        "losses": 4,
-        "draws": 0,
-        "win_rate": 0.8095
-      },
-      "worst": {
-        "family": "Caro-Kann Defense",
-        "top_line": "Caro-Kann Defense",
-        "games": 23,
-        "wins": 9,
+        "top_line": "Philidor Defense",
+        "games": 43,
+        "wins": 29,
         "losses": 14,
         "draws": 0,
-        "win_rate": 0.3913
+        "win_rate": 0.6744
+      },
+      "worst": {
+        "family": "Van't Kruijs Opening",
+        "top_line": "Van't Kruijs Opening",
+        "games": 11,
+        "wins": 3,
+        "losses": 8,
+        "draws": 0,
+        "win_rate": 0.2727
+      }
+    },
+    "openings_by_color": {
+      "min_games": 10,
+      "white": {
+        "best": [
+          {
+            "family": "King's Pawn Game",
+            "top_line": "King's Pawn Game: McConnell Defense",
+            "games": 31,
+            "wins": 21,
+            "losses": 10,
+            "draws": 0,
+            "win_rate": 0.6774
+          },
+          {
+            "family": "Philidor Defense",
+            "top_line": "Philidor Defense",
+            "games": 43,
+            "wins": 29,
+            "losses": 14,
+            "draws": 0,
+            "win_rate": 0.6744
+          },
+          {
+            "family": "Pirc Defense",
+            "top_line": "Pirc Defense",
+            "games": 15,
+            "wins": 10,
+            "losses": 5,
+            "draws": 0,
+            "win_rate": 0.6667
+          }
+        ],
+        "worst": [
+          {
+            "family": "Nimzowitsch Defense",
+            "top_line": "Nimzowitsch Defense: Declined Variation",
+            "games": 10,
+            "wins": 3,
+            "losses": 7,
+            "draws": 0,
+            "win_rate": 0.3
+          },
+          {
+            "family": "Caro-Kann Defense",
+            "top_line": "Caro-Kann Defense",
+            "games": 46,
+            "wins": 18,
+            "losses": 28,
+            "draws": 0,
+            "win_rate": 0.3913
+          },
+          {
+            "family": "Sicilian Defense",
+            "top_line": "Sicilian Defense: Alapin Variation",
+            "games": 60,
+            "wins": 27,
+            "losses": 33,
+            "draws": 0,
+            "win_rate": 0.45
+          }
+        ]
+      },
+      "black": {
+        "best": [
+          {
+            "family": "Englund Gambit",
+            "top_line": "Englund Gambit: Hartlaub-Charlick Gambit",
+            "games": 107,
+            "wins": 61,
+            "losses": 44,
+            "draws": 2,
+            "win_rate": 0.5701
+          },
+          {
+            "family": "Zukertort Opening",
+            "top_line": "Zukertort Opening: Queen's Gambit Invitation",
+            "games": 15,
+            "wins": 8,
+            "losses": 7,
+            "draws": 0,
+            "win_rate": 0.5333
+          },
+          {
+            "family": "French Defense",
+            "top_line": "French Defense: Knight Variation",
+            "games": 369,
+            "wins": 184,
+            "losses": 175,
+            "draws": 10,
+            "win_rate": 0.4986
+          }
+        ],
+        "worst": [
+          {
+            "family": "Van't Kruijs Opening",
+            "top_line": "Van't Kruijs Opening",
+            "games": 10,
+            "wins": 2,
+            "losses": 8,
+            "draws": 0,
+            "win_rate": 0.2
+          },
+          {
+            "family": "English Opening",
+            "top_line": "English Opening: Anglo-Dutch Defense",
+            "games": 10,
+            "wins": 3,
+            "losses": 7,
+            "draws": 0,
+            "win_rate": 0.3
+          },
+          {
+            "family": "Englund Gambit Declined",
+            "top_line": "Englund Gambit Declined",
+            "games": 23,
+            "wins": 10,
+            "losses": 13,
+            "draws": 0,
+            "win_rate": 0.4348
+          }
+        ]
       }
     },
     "when_you_play": {
@@ -344,47 +789,47 @@
         0,
         5,
         6,
-        20,
-        29,
-        59,
-        45,
-        43,
-        52,
-        30,
-        24,
-        33,
-        5,
-        9,
-        17,
-        33,
-        30,
-        36,
-        11,
-        13
+        35,
+        72,
+        101,
+        86,
+        84,
+        105,
+        77,
+        68,
+        78,
+        38,
+        25,
+        58,
+        95,
+        84,
+        83,
+        31,
+        17
       ],
       "games_by_weekday": [
-        74,
-        71,
-        106,
-        61,
-        45,
-        76,
-        81
+        191,
+        195,
+        160,
+        208,
+        119,
+        154,
+        135
       ],
-      "favourite_hour": 9,
-      "favourite_weekday": 3,
-      "night_owl_share": 0.0739,
+      "favourite_hour": 12,
+      "favourite_weekday": 4,
+      "night_owl_share": 0.0534,
       "best_hour": {
         "hour": 13,
-        "games": 30,
-        "win_rate": 0.7
+        "games": 77,
+        "win_rate": 0.6104
       }
     },
     "streaks": {
       "longest_win_streak": {
-        "length": 6,
-        "start_date": "2024-01-26",
-        "end_date": "2024-01-27"
+        "length": 9,
+        "start_date": "2024-03-12",
+        "end_date": "2024-03-12"
       },
       "longest_loss_streak": {
         "length": 7,
@@ -392,12 +837,17 @@
         "end_date": "2024-01-14"
       },
       "tilt": {
-        "win_rate_after_win": 0.4796,
-        "win_rate_after_loss": 0.5692,
-        "games_after_win": 221,
-        "games_after_loss": 195,
-        "tilt_gap": -0.0896
+        "win_rate_after_win": 0.489,
+        "win_rate_after_loss": 0.5423,
+        "games_after_win": 499,
+        "games_after_loss": 426,
+        "tilt_gap": -0.0533
       }
+    },
+    "opponents": {
+      "distinct_opponents": 1126,
+      "repeat_opponents": 31,
+      "one_off_share": 0.9423
     },
     "giant_slayer": {
       "game_url": "https://www.chess.com/game/live/99657167941",
@@ -411,74 +861,88 @@
       "rating_gap": 353
     },
     "rival": {
-      "opponent": "fulvio-cuba",
+      "opponent": "Andrusch22",
       "games": 3,
-      "wins": 3,
-      "losses": 0,
-      "draws": 0,
-      "win_rate": 1.0
+      "wins": 1,
+      "losses": 1,
+      "draws": 1,
+      "win_rate": 0.3333
     },
     "how_games_end": {
       "wins_by": {
-        "checkmate": 84,
-        "resignation": 111,
-        "timeout": 62,
-        "abandonment": 14,
+        "checkmate": 198,
+        "resignation": 249,
+        "timeout": 110,
+        "abandonment": 43,
         "other": 0
       },
       "losses_by": {
-        "checkmate": 28,
-        "resignation": 84,
-        "timeout": 117,
-        "abandonment": 10,
+        "checkmate": 70,
+        "resignation": 229,
+        "timeout": 197,
+        "abandonment": 45,
         "other": 0
       },
       "draws_by": {
-        "insufficient": 1,
-        "repetition": 2,
-        "stalemate": 1
+        "agreed": 2,
+        "insufficient": 5,
+        "repetition": 10,
+        "stalemate": 3,
+        "timevsinsufficient": 1
+      }
+    },
+    "checkmate_signature": {
+      "total": 198,
+      "top_piece": "queen",
+      "by_piece": {
+        "king": 0,
+        "queen": 128,
+        "rook": 56,
+        "bishop": 6,
+        "knight": 6,
+        "pawn": 2
       }
     },
     "clutch": {
       "clutch_seconds": 5,
-      "clutch_wins": 20,
+      "clutch_wins": 31,
       "closest_call": {
-        "game_url": "https://www.chess.com/game/live/99481984181",
-        "date": "2024-01-20",
-        "time_class": "bullet",
-        "color": "black",
-        "opponent": "Baks2020",
-        "rating": 536,
-        "opponent_rating": 525,
-        "final_fen": "r1b1k2r/p1p1b1Q1/1p3p2/3p4/3P4/8/PPP2PPq/RNB1R1K1 w - -",
-        "clock_left_secs": 1.1
-      },
-      "fastest_checkmate": {
-        "game_url": "https://www.chess.com/game/live/97976393931",
-        "date": "2024-01-03",
-        "time_class": "blitz",
-        "color": "white",
-        "opponent": "dwalker100k",
-        "rating": 941,
-        "opponent_rating": 1024,
-        "final_fen": "r2qk2r/2pnpQbp/p2p2p1/1p4N1/3P4/2P1B3/PP3PPP/R4RK1 b kq -",
-        "moves": 13
-      },
-      "longest_game": {
-        "game_url": "https://www.chess.com/game/live/99933726953",
-        "date": "2024-01-25",
+        "game_url": "https://www.chess.com/game/live/102101736517",
+        "date": "2024-02-19",
         "time_class": "rapid",
         "color": "black",
-        "opponent": "Swami99444",
-        "rating": 1268,
-        "opponent_rating": 1267,
-        "final_fen": "5q1K/q7/8/6k1/8/8/8/8 w - -",
-        "moves": 72
+        "opponent": "hendy0405",
+        "rating": 1291,
+        "opponent_rating": 1257,
+        "final_fen": "4R3/8/2Q5/3n4/3k4/2p1p3/R6P/6K1 w - -",
+        "clock_left_secs": 0.3
+      },
+      "fastest_checkmate": {
+        "game_url": "https://www.chess.com/game/live/102251709839",
+        "date": "2024-02-21",
+        "time_class": "blitz",
+        "color": "black",
+        "opponent": "revalastair",
+        "rating": 890,
+        "opponent_rating": 950,
+        "final_fen": "2kr2nr/ppp2ppp/2n5/7Q/8/2N1PNbP/PPP1P1P1/R3KB1R w KQ -",
+        "moves": 10
+      },
+      "longest_game": {
+        "game_url": "https://www.chess.com/game/live/104788240277",
+        "date": "2024-03-21",
+        "time_class": "blitz",
+        "color": "black",
+        "opponent": "jdgrosschamp1",
+        "rating": 984,
+        "opponent_rating": 1044,
+        "final_fen": "8/K1k5/8/8/8/8/8/r7 w - -",
+        "moves": 115
       }
     },
     "accuracy": {
-      "reviewed_games": 37,
-      "average": 70.1,
+      "reviewed_games": 91,
+      "average": 71.3,
       "best": {
         "game_url": "https://www.chess.com/game/live/99996750837",
         "date": "2024-01-26",
@@ -492,12 +956,10 @@
       }
     },
     "persona": {
-      "key": "speed_demon",
-      "title": "The Speed Demon",
-      "tagline": "Bullet is your native language.",
-      "traits": [
-        "speed_demon"
-      ]
+      "key": "all_rounder",
+      "title": "The All-Rounder",
+      "tagline": "A bit of everything, all year long.",
+      "traits": []
     }
   }
 }

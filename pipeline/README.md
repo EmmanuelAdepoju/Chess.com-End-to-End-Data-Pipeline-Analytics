@@ -26,7 +26,7 @@ chess_pipeline/
 contracts/         Wrapped data contract: schema, TS types, examples, CONTRACT.md
 run_local.py       run against saved archive files
 smoke_extract.py   live: fetch a real user's year -> Wrapped payload, validated
-tests/             pytest, against dev_files/Data/2024-01 and recorded API responses
+tests/             pytest, against dev_files/Data/2024-0[1-4] and recorded API responses
 ```
 
 ## Star schema

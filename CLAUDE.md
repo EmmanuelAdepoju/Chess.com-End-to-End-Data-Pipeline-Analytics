@@ -9,7 +9,7 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 
 | Path | What | Status |
 |---|---|---|
-| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 78 tests (+1 opt-in live GCS) |
+| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 120 tests (+1 opt-in live GCS) |
 | `pipeline/contracts/` | Data contracts: Wrapped (JSON Schema, TS types, examples) and weekly report (schema, examples) | both v1.0.0 |
 | `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private worker (`ROLE=worker`): backfills and the Saturday email | Built (C1, C3, C4, B4, E1-E3, video), 98 tests, deployed as `wrapped-api` and `wrapped-worker` |
 | `infra/` | Terraform for the shared GCP pieces | Applied |
@@ -18,7 +18,7 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 | `web/` | The site (Vite + React + TS): landing, loading, the Wrapped in `@remotion/player`, empty/error states, weekly sign-up | Built (D1–D8), live on Firebase Hosting: https://chess-wrapped.web.app |
 | `design/canvas/` | Source of the Claude Design canvas (look and copy for the frontend) | Reference |
 | `airflow/` | The old Airflow + Postgres pipeline | Reference only, don't extend |
-| `dev_files/Data/2024-01/games.json` | One real archive month (514 games) used by every test and example | Fixture |
+| `dev_files/Data/2024-0[1-4]/games.json` | Real archive months for `rhythmbear1` (514 games in January, 1,162 in Jan–Apr) used by the tests and examples. Record more with `pipeline/tests/record_chesscom.py --months` | Fixture |
 
 Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in

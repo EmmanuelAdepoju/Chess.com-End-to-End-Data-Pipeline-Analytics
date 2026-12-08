@@ -1,6 +1,6 @@
 {
-  "contract_version": "1.0.0",
-  "generated_at": "2026-12-04T08:56:27+00:00",
+  "contract_version": "1.1.0",
+  "generated_at": "2026-12-08T13:41:43+00:00",
   "player": {
     "username": "rhythmbear1",
     "timezone": "Africa/Lagos",
@@ -12,6 +12,7 @@
     "min_games_total": 10,
     "rating_min_games": 10,
     "opening_min_games": 10,
+    "opening_color_min_games": 10,
     "best_hour_min_games": 20,
     "tilt_min_pairs": 20,
     "tilt_session_gap_minutes": 15,
@@ -19,7 +20,13 @@
     "rival_min_games": 3,
     "clutch_seconds": 5,
     "accuracy_min_reviewed": 10,
-    "rating_series_max_points": 60
+    "rating_series_max_points": 60,
+    "best_month_min_months": 2,
+    "best_month_min_rated_games": 10,
+    "best_month_win_rate_min_games": 20,
+    "improved_opening_min_games": 8,
+    "improved_opening_min_gain": 0.05,
+    "checkmate_min_mates": 5
   },
   "slides": {
     "intro": {
@@ -70,13 +77,17 @@
       }
     },
     "rating_journey": null,
+    "progress": null,
     "signature_openings": null,
     "best_and_worst_openings": null,
+    "openings_by_color": null,
     "when_you_play": null,
     "streaks": null,
+    "opponents": null,
     "giant_slayer": null,
     "rival": null,
     "how_games_end": null,
+    "checkmate_signature": null,
     "clutch": null,
     "accuracy": null,
     "persona": null

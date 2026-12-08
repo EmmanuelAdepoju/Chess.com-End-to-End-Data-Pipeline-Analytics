@@ -215,7 +215,7 @@ const HourBar: React.FC<{ h: number; delay: number; hot: boolean }> = ({ h, dela
 };
 
 // 6 ---------------------------------------------------------------- giant slayer
-const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+export const GLYPH: Record<string, string> ={ k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
 export const Board: React.FC<{ fen: string; flip: boolean; size: number; delay?: number }> = ({ fen, flip, size, delay = 0 }) => {
   const frame = useCurrentFrame();

@@ -13,7 +13,8 @@ def test_health(api):
     assert api.get("/api/health").json() == {"status": "ok"}
 
 
-def test_builds_the_same_wrapped_as_the_contract_example(api, full_example):
+def test_builds_the_same_wrapped_as_the_contract_example(api, chesscom, full_example):
+    chesscom.months = (1, 2, 3, 4)  # full.json is built from these archive months
     resp = api.post("/api/wrapped", json=BODY)
     assert resp.status_code == 200
     assert resp.headers["x-wrapped-cache"] == "miss"

@@ -1,4 +1,4 @@
-"""Regenerate contracts/examples/*.json (Wrapped) and examples/weekly/*.json from the sample games.
+"""Regenerate contracts/examples/*.json (Wrapped) and examples/weekly/*.json from the recorded games.
 
     python contracts/make_examples.py
 """
@@ -11,19 +11,23 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
+import pyarrow as pa  # noqa: E402
+
 from chess_pipeline import build_fact_games  # noqa: E402
 from chess_pipeline.stats import build_wrapped  # noqa: E402
 from chess_pipeline.weekly import build_weekly  # noqa: E402
 
-SAMPLE = HERE.parents[1] / "dev_files" / "Data" / "2024-01" / "games.json"
+DATA = HERE.parents[1] / "dev_files" / "Data"
+SAMPLE = DATA / "2024-01" / "games.json"
 USER, TZ = "rhythmbear1", "Africa/Lagos"
+FULL_MONTHS = (1, 2, 3, 4)  # 2024 archive months: progress needs more than one
 
-# name -> (which games, which year to build for)
+# name -> (archive months, which games of each, which year to build for)
 CASES = {
-    "full": (slice(None), 2024),
-    "casual": (slice(None, None, 8), 2024),  # every 8th game, ~65 games
-    "sparse": (slice(0, 6), 2024),
-    "no_games": (slice(None), 2025),
+    "full": (FULL_MONTHS, slice(None), 2024),
+    "casual": ((1,), slice(None, None, 8), 2024),  # every 8th January game, ~65 games
+    "sparse": ((1,), slice(0, 6), 2024),
+    "no_games": ((1,), slice(None), 2025),
 }
 
 # name -> (which games, last day of the week). One per insight the sample can show.
@@ -36,11 +40,16 @@ WEEKLY_CASES = {
 }
 
 
+def month_fact(month: int, sl: slice = slice(None)) -> pa.Table:
+    """fact_games for one recorded 2024 archive month (dev_files/Data/2024-MM)."""
+    games = json.loads((DATA / f"2024-{month:02d}" / "games.json").read_text())
+    return build_fact_games(games[sl], USER, TZ, 2024, month)
+
+
 def build_examples() -> dict[str, dict]:
-    games = json.loads(SAMPLE.read_text())
     out = {}
-    for name, (sl, year) in CASES.items():
-        fact = build_fact_games(games[sl], USER, TZ, 2024, 1)
+    for name, (months, sl, year) in CASES.items():
+        fact = pa.concat_tables([month_fact(m, sl) for m in months])
         out[name] = build_wrapped(fact, USER, year, TZ)
     return out
 
