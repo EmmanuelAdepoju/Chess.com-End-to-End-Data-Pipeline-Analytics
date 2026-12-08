@@ -1,6 +1,6 @@
 {
   "contract_version": "1.1.0",
-  "generated_at": "2026-12-08T13:18:23+00:00",
+  "generated_at": "2026-12-08T13:41:44+00:00",
   "player": {
     "username": "rhythmbear1",
     "timezone": "Africa/Lagos",
@@ -12,6 +12,7 @@
     "min_games_total": 10,
     "rating_min_games": 10,
     "opening_min_games": 10,
+    "opening_color_min_games": 10,
     "best_hour_min_games": 20,
     "tilt_min_pairs": 20,
     "tilt_session_gap_minutes": 15,

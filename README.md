@@ -219,7 +219,7 @@ the separate warehouse) are what v2 does.
 
 | Path | What |
 |---|---|
-| [`pipeline/`](pipeline/) | Chess.com client, star schema transform, Wrapped and weekly-report builders, data contracts. 112 tests |
+| [`pipeline/`](pipeline/) | Chess.com client, star schema transform, Wrapped and weekly-report builders, data contracts. 120 tests |
 | [`api/`](api/) | FastAPI service (`wrapped-api`) and the private worker (`wrapped-worker`). 104 tests |
 | [`web/`](web/) | The site: landing, loading, the Wrapped, empty and error states, video download and share, weekly sign-up, privacy page |
 | [`video/`](video/) | Remotion compositions shared by the site's player and the render service |

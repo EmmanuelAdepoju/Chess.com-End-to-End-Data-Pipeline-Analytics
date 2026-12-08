@@ -1,6 +1,6 @@
 {
   "contract_version": "1.1.0",
-  "generated_at": "2026-12-08T13:18:21+00:00",
+  "generated_at": "2026-12-08T13:41:43+00:00",
   "player": {
     "username": "rhythmbear1",
     "timezone": "Africa/Lagos",
@@ -12,6 +12,7 @@
     "min_games_total": 10,
     "rating_min_games": 10,
     "opening_min_games": 10,
+    "opening_color_min_games": 10,
     "best_hour_min_games": 20,
     "tilt_min_pairs": 20,
     "tilt_session_gap_minutes": 15,
@@ -79,6 +80,7 @@
     "progress": null,
     "signature_openings": null,
     "best_and_worst_openings": null,
+    "openings_by_color": null,
     "when_you_play": null,
     "streaks": null,
     "opponents": null,

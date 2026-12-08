@@ -4,7 +4,7 @@ Renders the 9:16 Wrapped video from one contract payload
 (`../pipeline/contracts/wrapped_stats.schema.json`). Same look as the
 "Chess Wrapped slides" design canvas.
 
-- `Wrapped` composition: demo data = `contracts/examples/full.json` (all 12 slides, 49 s)
+- `Wrapped` composition: demo data = `contracts/examples/full.json` (all 13 slides, 53 s)
 - `WrappedCasual`: `casual.json` (null slides skipped, shorter video)
 
 The site plays the same `Wrapped` composition in the browser (`web/`,
@@ -35,14 +35,15 @@ needs no network. Remotion is free for individuals and companies of up to
 | 2 | Format + W/D/L | `formats`, `record` | 120 |
 | 3 | Rating journey (biggest change is the hero) | `rating_journey` | 120 |
 | 4 | Progress: best month + most improved opening | `progress` | 120 |
-| 5 | Openings | `signature_openings`, `best_and_worst_openings` | 120 |
-| 6 | When you play | `when_you_play` | 120 |
-| 7 | Win streak + tilt | `streaks` | 120 |
-| 8 | Opponents + rival head-to-head | `opponents`, `rival` | 120 |
-| 9 | Giant slayer + board | `giant_slayer` | 120 |
-| 10 | How you win + clutch | `how_games_end`, `clutch` | 120 |
-| 11 | Checkmate signature | `checkmate_signature` | 120 |
-| 12 | Persona share card | `persona` | 150 |
+| 5, 6 | Openings as White, then as Black: signature + 3 best + 3 worst | `openings_by_color`, `signature_openings` | 120 each |
+| (5) | Openings, one page (when `openings_by_color` is null) | `signature_openings`, `best_and_worst_openings` | 120 |
+| 7 | When you play | `when_you_play` | 120 |
+| 8 | Win streak + tilt | `streaks` | 120 |
+| 9 | Opponents + rival head-to-head | `opponents`, `rival` | 120 |
+| 10 | Giant slayer + board | `giant_slayer` | 120 |
+| 11 | How you win + clutch | `how_games_end`, `clutch` | 120 |
+| 12 | Checkmate signature | `checkmate_signature` | 120 |
+| 13 | Persona share card | `persona` | 150 |
 
 There's no length cap: every slide with data plays. On a two-part slide each
 part hides on its own when its field is null, and the slide is skipped when

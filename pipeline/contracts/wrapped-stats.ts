@@ -30,6 +30,7 @@ export interface Slides {
   progress: Progress | null; // since 1.1.0
   signature_openings: SignatureOpenings | null;
   best_and_worst_openings: BestAndWorstOpenings | null;
+  openings_by_color: OpeningsByColor | null; // since 1.1.0
   when_you_play: WhenYouPlay | null;
   streaks: Streaks | null;
   opponents: Opponents | null; // since 1.1.0
@@ -133,6 +134,18 @@ export interface BestAndWorstOpenings {
   min_games: number;
   best: Opening;
   worst: Opening;
+}
+
+/** Up to 3 each, never overlapping; null under 2 qualifying families. */
+export interface ColorOpenings {
+  best: Opening[]; // highest win rate first
+  worst: Opening[]; // lowest win rate first
+}
+
+export interface OpeningsByColor {
+  min_games: number; // per family and colour
+  white: ColorOpenings | null;
+  black: ColorOpenings | null;
 }
 
 export interface WhenYouPlay {

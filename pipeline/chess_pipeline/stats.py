@@ -18,6 +18,7 @@ THRESHOLDS = {
     "min_games_total": 10,            # below this, only intro + record are shown
     "rating_min_games": 10,           # per time class, to get a rating line
     "opening_min_games": 10,          # best/worst opening candidates
+    "opening_color_min_games": 10,    # per family and colour, for openings_by_color
     "best_hour_min_games": 20,
     "tilt_min_pairs": 20,             # per side (after win / after loss)
     "tilt_session_gap_minutes": 15,   # next game within this = same session
@@ -261,6 +262,25 @@ def _best_and_worst_openings(con) -> dict | None:
         "best": _opening(ranked[-1]),
         "worst": _opening(ranked[0]),
     }
+
+
+def _openings_by_color(con) -> dict | None:
+    def side(color: str) -> dict | None:
+        rows = _rows(con, _OPENING_AGG.format(where=f"AND color = '{color}'") + " HAVING count(*) >= $n",
+                     {"n": T["opening_color_min_games"]})
+        k = min(3, len(rows) // 2)  # best and worst never share a family
+        if k == 0:
+            return None
+        best = sorted(rows, key=lambda r: (-r["w"] / r["games"], -r["games"], r["family"]))[:k]
+        taken = {r["family"] for r in best}
+        worst = [r for r in sorted(rows, key=lambda r: (r["w"] / r["games"], -r["games"], r["family"]))
+                 if r["family"] not in taken][:k]
+        return {"best": [_opening(r) for r in best], "worst": [_opening(r) for r in worst]}
+
+    out = {"white": side("white"), "black": side("black")}
+    if not any(out.values()):
+        return None
+    return {"min_games": T["opening_color_min_games"], **out}
 
 
 def _when_you_play(con) -> dict:
@@ -533,6 +553,7 @@ def build_wrapped(fact: pa.Table, username: str, year: int, tz: str) -> dict:
         "progress": None,  # needs rating_journey, filled below
         "signature_openings": _signature_openings(con) if enough else None,
         "best_and_worst_openings": _best_and_worst_openings(con) if enough else None,
+        "openings_by_color": _openings_by_color(con) if enough else None,
         "when_you_play": _when_you_play(con) if enough else None,
         "streaks": _streaks(con) if enough else None,
         "opponents": _opponents(con) if enough else None,

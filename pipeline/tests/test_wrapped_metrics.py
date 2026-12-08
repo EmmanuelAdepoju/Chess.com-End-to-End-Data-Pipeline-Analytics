@@ -306,3 +306,69 @@ def test_progress_is_null_only_when_both_parts_are(january):
     assert p["best_month"] is None and p["most_improved_opening"] is not None
     casual = slides(january.take(list(range(0, january.num_rows, 8))))
     assert casual["progress"] is None
+
+
+# ---------------------------------------------------------------- openings_by_color
+
+@pytest.fixture(scope="module")
+def eight_families() -> list[tuple[str, str]]:
+    """(opening_id, family) for eight different families."""
+    seen: dict[str, str] = {}
+    for r in build_dim_openings().to_pylist():
+        seen.setdefault(r["opening_family"], r["opening_id"])
+        if len(seen) == 8:
+            break
+    return [(fid, fam) for fam, fid in seen.items()]
+
+
+def family_games(fid: str, color: str, n: int, wins: int, month: int) -> list[dict]:
+    return [{"at": day(month, 1 + i), "opening_id": fid, "color": color, "outcome": "win" if i < wins else "loss"}
+            for i in range(n)]
+
+
+@pytest.mark.parametrize("families, k", [(1, None), (2, 1), (5, 2), (6, 3), (8, 3)])
+def test_openings_by_color_list_sizes_never_overlap(january, eight_families, families, k):
+    specs = []
+    for i, (fid, _) in enumerate(eight_families[:families]):
+        specs += family_games(fid, "white", 10, i + 1, month=1 + i)  # win rates 0.1, 0.2, ...
+    o = slides(make_fact(january, specs))["openings_by_color"]
+    if k is None:
+        assert o is None  # one family, and nothing as Black: the whole slide is null
+        return
+    white = o["white"]
+    assert len(white["best"]) == len(white["worst"]) == k
+    assert not {x["family"] for x in white["best"]} & {x["family"] for x in white["worst"]}
+    assert [x["win_rate"] for x in white["best"]] == sorted((x["win_rate"] for x in white["best"]), reverse=True)
+    assert [x["win_rate"] for x in white["worst"]] == sorted(x["win_rate"] for x in white["worst"])
+    assert white["best"][0]["win_rate"] == families / 10 and white["worst"][0]["win_rate"] == 0.1
+    assert o["black"] is None
+
+
+def test_openings_by_color_keeps_colours_apart(january, eight_families):
+    (a, fam_a), (b, fam_b), (c, fam_c) = eight_families[:3]
+    specs = family_games(a, "white", 10, 8, 1) + family_games(b, "white", 10, 2, 2) + family_games(c, "black", 10, 5, 3)
+    o = slides(make_fact(january, specs))["openings_by_color"]
+    assert [x["family"] for x in o["white"]["best"]] == [fam_a]
+    assert [x["family"] for x in o["white"]["worst"]] == [fam_b]
+    assert o["black"] is None  # one family as Black is not enough
+
+
+def test_openings_by_color_threshold(january, eight_families):
+    n = THRESHOLDS["opening_color_min_games"]
+    (a, _), (b, _) = eight_families[:2]
+    short = family_games(a, "black", n, 5, 1) + family_games(b, "black", n - 1, 5, 2)
+    assert slides(make_fact(january, short))["openings_by_color"] is None
+    ok = family_games(a, "black", n, 5, 1) + family_games(b, "black", n, 5, 2)
+    o = slides(make_fact(january, ok))["openings_by_color"]
+    # Same win rate: best is decided by games, then name; worst never repeats it.
+    assert len(o["black"]["best"]) == len(o["black"]["worst"]) == 1
+    assert o["black"]["best"][0]["family"] != o["black"]["worst"][0]["family"]
+
+
+def test_openings_by_color_on_four_real_months(four_months):
+    o = slides(four_months)["openings_by_color"]
+    for color in ("white", "black"):
+        side = o[color]
+        assert len(side["best"]) == len(side["worst"]) == 3
+        assert min(x["win_rate"] for x in side["best"]) >= max(x["win_rate"] for x in side["worst"])
+        assert all(x["games"] >= o["min_games"] for x in side["best"] + side["worst"])

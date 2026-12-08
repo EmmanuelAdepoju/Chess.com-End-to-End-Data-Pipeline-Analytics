@@ -5,7 +5,7 @@ import { theme } from "./theme";
 
 export { VIDEO } from "./theme"; // the web player uses the same size and fps
 import {
-  CheckmateSlide, OpponentsSlide, ProgressSlide, StreaksSlide, showStreaks,
+  CheckmateSlide, ColorOpeningsSlide, OpponentsSlide, ProgressSlide, StreaksSlide, showStreaks,
 } from "./slides/insights";
 import {
   EndingsSlide, FormatsSlide, GiantSlayerSlide, IntroSlide, OpeningsSlide,
@@ -13,11 +13,14 @@ import {
 } from "./slides/slides";
 
 type Entry = {
-  key: keyof Slides;
+  key: keyof Slides; // the payload field the slide reads as `data`
+  id?: string; // when one field makes more than one page
   frames: number;
   Comp: React.FC<any>;
-  /** For two-part slides: false when every part is null, so there's nothing to show. */
-  show?: (data: any) => boolean;
+  props?: Record<string, unknown>;
+  /** False when there's nothing to show: every part of a two-part slide is null,
+   *  or another slide covers it. */
+  show?: (data: any, all: Slides) => boolean;
 };
 
 // Video order. A slide whose payload field is null is skipped (contract rule 1).
@@ -27,7 +30,10 @@ const ORDER: Entry[] = [
   { key: "formats", frames: 120, Comp: FormatsSlide },
   { key: "rating_journey", frames: 120, Comp: RatingSlide },
   { key: "progress", frames: 120, Comp: ProgressSlide },
-  { key: "signature_openings", frames: 120, Comp: OpeningsSlide },
+  // One page per colour (3 best, 3 worst); the single openings slide when neither colour qualifies.
+  { key: "signature_openings", frames: 120, Comp: OpeningsSlide, show: (_, all) => all.openings_by_color == null },
+  { key: "openings_by_color", id: "openings_white", frames: 120, Comp: ColorOpeningsSlide, props: { color: "white" }, show: (d) => d.white != null },
+  { key: "openings_by_color", id: "openings_black", frames: 120, Comp: ColorOpeningsSlide, props: { color: "black" }, show: (d) => d.black != null },
   { key: "when_you_play", frames: 120, Comp: WhenSlide },
   { key: "streaks", frames: 120, Comp: StreaksSlide, show: showStreaks },
   { key: "opponents", frames: 120, Comp: OpponentsSlide },
@@ -40,7 +46,7 @@ const ORDER: Entry[] = [
 // `!= null` also skips fields a cached pre-1.1.0 payload doesn't have.
 export const slidesFor = (stats: WrappedStats): Entry[] =>
   stats.slides
-    ? ORDER.filter((e) => stats.slides![e.key] != null && (e.show?.(stats.slides![e.key]) ?? true))
+    ? ORDER.filter((e) => stats.slides![e.key] != null && (e.show?.(stats.slides![e.key], stats.slides!) ?? true))
     : [];
 
 export const durationFor = (stats: WrappedStats) =>
@@ -59,8 +65,8 @@ export const Wrapped: React.FC<{ stats: WrappedStats }> = ({ stats }) => {
   return (
     <Series>
       {entries.map((e, i) => (
-        <Series.Sequence key={e.key} durationInFrames={e.frames}>
-          <e.Comp data={stats.slides![e.key]} all={stats.slides} player={stats.player} index={i} total={entries.length} />
+        <Series.Sequence key={e.id ?? e.key} durationInFrames={e.frames}>
+          <e.Comp data={stats.slides![e.key]} all={stats.slides} player={stats.player} index={i} total={entries.length} {...e.props} />
         </Series.Sequence>
       ))}
     </Series>

@@ -30,6 +30,7 @@ video render **only** from it. Design against the examples; build against the sc
 | `progress` | yes | Best month (rating gain, win rate) and most improved opening | Either part is non-null (see below) |
 | `signature_openings` | yes | Most played family as White / as Black | ≥ 10 games total |
 | `best_and_worst_openings` | yes | Best and worst family by win rate | ≥ 2 families with ≥ 10 games |
+| `openings_by_color` | yes | Up to 3 best and 3 worst families, as White and as Black | A colour has ≥ 2 families with ≥ 10 games in it |
 | `when_you_play` | yes | 24-hour and 7-day histograms, night-owl share, best hour | ≥ 10 games; `best_hour` needs an hour with ≥ 20 games |
 | `streaks` | yes | Longest win/loss streak; tilt (win rate right after a win vs a loss) | ≥ 10 games; `tilt` needs ≥ 20 games on each side |
 | `opponents` | yes | Distinct opponents, how many you faced twice or more, share of one-off games | ≥ 10 games |
@@ -65,6 +66,12 @@ Below 10 games in total, only `intro`, `formats` and `record` are filled.
     their first and last game (`split_date`), not on 1 July. The family with
     the biggest win-rate gain from the first half to the second, with ≥ 8 games
     in each half and a gain of ≥ 0.05. Even one busy month can produce one.
+- **Openings by colour (1.1.0):** families with ≥ 10 games *with that colour*.
+  With n of them, `best` and `worst` each hold min(3, n // 2), so they never
+  share a family: 6 or more gives a full top 3 and bottom 3. A colour is null
+  under 2 families, the slide when both are. The video shows one page per
+  colour in place of the single openings slide, and falls back to that slide
+  when this field is null.
 - **Opponents (1.1.0):** usernames are compared in lowercase. `rival` keeps its
   own rule (≥ 3 games, as Chess.com spells the name) and shares the slide.
 - **Checkmate signature (1.1.0):** the piece that moved on the mating move:
@@ -90,8 +97,8 @@ Below 10 games in total, only `intro`, `formats` and `record` are filled.
 
 ### Changelog
 
-- **1.1.0** (Dec 2026): new slides `progress`, `opponents`,
-  `checkmate_signature`; `full.json` now built from Jan–Apr 2024.
+- **1.1.0** (Dec 2026): new slides `progress`, `openings_by_color`,
+  `opponents`, `checkmate_signature`; `full.json` now built from Jan–Apr 2024.
 - **1.0.0**: first version.
 
 ## Weekly report contract (v1.0.0)

@@ -67,6 +67,21 @@
       ]
     },
 
+    "color_openings": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["best", "worst"],
+          "additionalProperties": false,
+          "properties": {
+            "best": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/opening" }, "description": "Highest win rate first" },
+            "worst": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/opening" }, "description": "Lowest win rate first" }
+          }
+        }
+      ]
+    },
+
     "game_ref": {
       "description": "A single game, enough to show a board and link out.",
       "type": "object",
@@ -141,7 +156,7 @@
       "type": "object",
       "required": [
         "intro", "formats", "record", "rating_journey", "progress", "signature_openings",
-        "best_and_worst_openings", "when_you_play", "streaks", "opponents", "giant_slayer",
+        "best_and_worst_openings", "openings_by_color", "when_you_play", "streaks", "opponents", "giant_slayer",
         "rival", "how_games_end", "checkmate_signature", "clutch", "accuracy", "persona"
       ],
       "additionalProperties": false,
@@ -333,6 +348,23 @@
                 "min_games": { "type": "integer" },
                 "best": { "$ref": "#/$defs/opening" },
                 "worst": { "$ref": "#/$defs/opening" }
+              }
+            }
+          ]
+        },
+
+        "openings_by_color": {
+          "description": "Best and worst opening families by win rate, per colour (since 1.1.0), among families with >= opening_color_min_games games with that colour. Up to 3 each, never overlapping: with n qualifying families each list has min(3, n // 2). A colour is null under 2 families; the slide is null when both are.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["min_games", "white", "black"],
+              "additionalProperties": false,
+              "properties": {
+                "min_games": { "type": "integer" },
+                "white": { "$ref": "#/$defs/color_openings" },
+                "black": { "$ref": "#/$defs/color_openings" }
               }
             }
           ]

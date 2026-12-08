@@ -9,7 +9,7 @@ checklist: **docs/HANDOFF.md**. Read it before starting work.
 
 | Path | What | Status |
 |---|---|---|
-| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 112 tests (+1 opt-in live GCS) |
+| `pipeline/` | Python transform: raw Chess.com JSON -> star schema -> Wrapped payload and weekly report | Built, 120 tests (+1 opt-in live GCS) |
 | `pipeline/contracts/` | Data contracts: Wrapped (JSON Schema, TS types, examples) and weekly report (schema, examples) | both v1.0.0 |
 | `api/` | FastAPI on Cloud Run: Wrapped (Firestore cache), subscriptions (double opt-in, Resend), rate limits; plus the private worker (`ROLE=worker`): backfills and the Saturday email | Built (C1, C3, C4, B4, E1-E3, video), 98 tests, deployed as `wrapped-api` and `wrapped-worker` |
 | `infra/` | Terraform for the shared GCP pieces | Applied |

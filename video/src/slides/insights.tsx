@@ -2,7 +2,7 @@
 // Same shell and motion as slides.tsx. Each half of a two-part slide hides on its
 // own when its field is null; Wrapped.tsx skips the slide when both halves are null.
 import React from "react";
-import type { Piece } from "../../../pipeline/contracts/wrapped-stats";
+import type { Color, Opening, Piece } from "../../../pipeline/contracts/wrapped-stats";
 import { theme } from "../theme";
 import { Big, Card, CountUp, Rise, Slide, fmtDate, pct, useEnter } from "./common";
 import { GLYPH, type SlideProps } from "./slides";
@@ -89,6 +89,55 @@ export const ProgressSlide: React.FC<SlideProps<"progress">> = ({ data, index, t
         )
       )}
     </Slide>
+  );
+};
+
+// 5, 6 ------------------------------------------------------------ openings, one page per colour
+export const ColorOpeningsSlide: React.FC<SlideProps<"openings_by_color"> & { color: Color }> = ({ data, all, color, index, total }) => {
+  const side = data[color]!;
+  const name = color === "white" ? "White" : "Black";
+  const sig = all.signature_openings?.[color === "white" ? "as_white" : "as_black"];
+  return (
+    <Slide index={index} total={total} label={`Your openings · ${name}`}>
+      {sig ? (
+        <>
+          <Rise delay={4} style={{ fontSize: 48, color: theme.soft }}>As {name}, you lived in the</Rise>
+          <Rise delay={8}><Big size={100} color={theme.accent} style={{ lineHeight: 1.04 }}>{sig.family}</Big></Rise>
+          <Rise delay={14} style={{ marginTop: 16, fontSize: 40, color: theme.soft }}>{sig.games} games · {pct(sig.win_rate)} wins</Rise>
+        </>
+      ) : (
+        <Rise delay={4}><Big size={100} color={theme.accent}>As {name}</Big></Rise>
+      )}
+      <OpeningList title="Where you win most" items={side.best} color={theme.green} delay={22} />
+      <OpeningList title="Where you struggle" items={side.worst} color={theme.orange} delay={46} />
+    </Slide>
+  );
+};
+
+const OpeningList: React.FC<{ title: string; items: Opening[]; color: string; delay: number }> = ({ title, items, color, delay }) => (
+  <div style={{ marginTop: 64 }}>
+    <Rise delay={delay} style={{ fontSize: 34, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color }}>{title}</Rise>
+    <div style={{ marginTop: 22, display: "flex", flexDirection: "column", gap: 26 }}>
+      {items.map((o, i) => <OpeningLine key={o.family} o={o} color={color} delay={delay + 4 + i * 6} />)}
+    </div>
+  </div>
+);
+
+const OpeningLine: React.FC<{ o: Opening; color: string; delay: number }> = ({ o, color, delay }) => {
+  const t = useEnter(delay + 6, 24);
+  return (
+    <Rise delay={delay}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 24 }}>
+        <div style={{ minWidth: 0 }}>
+          <span style={{ fontFamily: theme.display, fontWeight: 700, fontSize: 46 }}>{o.family}</span>
+          <span style={{ marginLeft: 16, fontSize: 30, color: theme.muted }}>{o.games} games</span>
+        </div>
+        <Big size={50} color={color}>{pct(o.win_rate)}</Big>
+      </div>
+      <div style={{ marginTop: 12, height: 14, borderRadius: 7, background: theme.card }}>
+        <div style={{ height: 14, borderRadius: 7, width: `${(o.win_rate ?? 0) * 100 * t}%`, background: color }} />
+      </div>
+    </Rise>
   );
 };
 
