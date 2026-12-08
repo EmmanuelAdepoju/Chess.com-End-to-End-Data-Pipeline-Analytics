@@ -100,7 +100,7 @@ resource "google_cloud_run_v2_service" "api" {
           path = "/api/health"
         }
         period_seconds    = 2
-        failure_threshold = 15
+        failure_threshold = 30 # 60 s: a cold start once took 29 s and missed a 30 s window
       }
     }
   }

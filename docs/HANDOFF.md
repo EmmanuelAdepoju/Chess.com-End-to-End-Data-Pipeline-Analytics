@@ -379,12 +379,13 @@ phases B–D can overlap once A is done.
 
   It must be idempotent: never send twice for the same week. One user's
   failure mustn't stop the rest.
-- [ ] **E2. Email:** provider SDK, HTML template in the Wrapped look,
+- [x] **E2. Email:** provider SDK, HTML template in the Wrapped look,
   unsubscribe link in every email, SPF/DKIM/DMARC on the sending domain.
-  *Status (Dec 2026): built and verified live through Resend (`api/app/weekly_email.py`,
-  with List-Unsubscribe one-click headers). Still sending from
-  `onboarding@resend.dev`, which only delivers to the Resend account owner:
-  verify the product's sending domain (SPF/DKIM/DMARC) and set `email_from`.*
+  *Done (Dec 2026): built and verified live through Resend (`api/app/weekly_email.py`,
+  with List-Unsubscribe one-click headers). Sends from
+  `Chess Wrapped <chesswrapped@mail.meetremi.me>` (domain verified in Resend,
+  `email_from` in `infra/terraform.tfvars`); a test send was delivered before the switch.
+  No mailbox behind the address yet, so replies bounce.*
 - [ ] **E3. "Active" rule** (see §8) applied: e.g. skip users with no games in
   the window, and pause after N quiet weeks.
 

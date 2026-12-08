@@ -24,8 +24,8 @@ Also built: `pipeline/chess_pipeline/extract.py` (Chess.com client) and `infra/`
 (Terraform, applied to project `eternal-centaur-433623-m1`, state in
 `gs://expanded-origin-396006-tfstate/chess-wrapped/`).
 
-The weekly email still sends from
-`onboarding@resend.dev` until a sending domain is verified (E2).
+Emails (confirmations, the weekly review) send from
+`chesswrapped@mail.meetremi.me`, verified in Resend (`email_from` in `infra/terraform.tfvars`).
 
 ## Commands
 

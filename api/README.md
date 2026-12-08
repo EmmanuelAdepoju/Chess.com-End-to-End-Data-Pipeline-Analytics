@@ -86,9 +86,10 @@ Double opt-in, in `app/subscriptions.py`; subscribers live in Firestore `users/<
    Delete removes the user doc and their gold partitions in GCS.
 5. A new email for an active subscriber only replaces the old one once confirmed.
 
-Sender: `EMAIL_FROM`, currently Resend's test sender `onboarding@resend.dev`,
-which only delivers to the Resend account's own address. **Verify a domain for
-the product in Resend and switch `email_from` in Terraform before launch.**
+Sender: `EMAIL_FROM`, set by Terraform (`email_from`). Live:
+`Chess Wrapped <chesswrapped@mail.meetremi.me>`, a domain verified in Resend. The
+default, Resend's test sender `onboarding@resend.dev`, only delivers to the Resend
+account's own address, so it's for local and test setups only.
 
 ## Backfill worker (B4)
 
