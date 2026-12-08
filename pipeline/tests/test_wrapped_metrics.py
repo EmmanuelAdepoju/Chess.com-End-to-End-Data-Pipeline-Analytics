@@ -372,3 +372,33 @@ def test_openings_by_color_on_four_real_months(four_months):
         assert len(side["best"]) == len(side["worst"]) == 3
         assert min(x["win_rate"] for x in side["best"]) >= max(x["win_rate"] for x in side["worst"])
         assert all(x["games"] >= o["min_games"] for x in side["best"] + side["worst"])
+
+
+# ---------------------------------------------------------------- deterministic ties
+
+def test_top_line_ties_go_to_the_first_name(january):
+    """Two lines of one family, two games each: the top line is the first in A-Z.
+    (mode() returned either one, depending on DuckDB's thread count.)"""
+    rows = build_dim_openings().to_pylist()
+    by_family = defaultdict(list)
+    for r in rows:
+        by_family[r["opening_family"]].append(r)
+    lines = sorted(by_family["English Opening"], key=lambda r: r["opening_name"])[:2]
+    specs = [{"at": day(2, 1 + i), "opening_id": lines[i % 2]["opening_id"], "color": "black"} for i in range(4)]
+    specs += [{"at": day(3, 1 + i)} for i in range(6)]
+    sig = slides(make_fact(january, specs))["signature_openings"]["as_black"]
+    assert sig["top_line"] == lines[0]["opening_name"]
+
+
+@pytest.mark.parametrize("threads", [1, 4, 8])
+def test_openings_are_the_same_at_any_thread_count(four_months, threads):
+    """The real Jan-Apr data has three English lines tied as Black."""
+    from chess_pipeline.stats import _openings_by_color, open_games  # noqa: PLC0415
+    results = set()
+    for _ in range(10):
+        con = open_games(four_months, 2024)
+        con.execute(f"SET threads = {threads}")
+        results.add(repr(_openings_by_color(con)))
+    assert len(results) == 1
+    english = next(o for o in _openings_by_color(con)["black"]["worst"] if o["family"] == "English Opening")
+    assert english["top_line"] == "English Opening: Agincourt Defense"

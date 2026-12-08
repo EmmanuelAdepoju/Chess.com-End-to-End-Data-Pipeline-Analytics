@@ -185,16 +185,27 @@ def _best_month(con, rating_journey: dict | None) -> dict | None:
     }
 
 
+def _openings_with_top_line(where: str = "") -> str:
+    """CTEs `f` (games with a known family, filtered by `where`) and `top` (each
+    family's most played line). Ties go to the name first in A-Z: mode() picks
+    any of the tied lines, and which one changes with DuckDB's thread count."""
+    return f"""
+        WITH f AS (SELECT * FROM g WHERE opening_family IS NOT NULL {where}),
+        lines AS (SELECT opening_family, opening_name, count(*) AS n FROM f GROUP BY 1, 2),
+        top AS (SELECT opening_family, first(opening_name ORDER BY n DESC, opening_name) AS top_line
+                FROM lines GROUP BY 1)"""
+
+
 def _most_improved_opening(con) -> dict | None:
     span = _one(con, "SELECT min(end_time_local) AS a, max(end_time_local) AS b FROM g")
     mid = span["a"] + (span["b"] - span["a"]) / 2  # middle of the player's year, not 1 July
-    rows = _rows(con, """
-        SELECT opening_family AS family, mode(opening_name) AS top_line,
+    rows = _rows(con, _openings_with_top_line() + """
+        SELECT opening_family AS family, any_value(top.top_line) AS top_line,
                count(*) FILTER (WHERE end_time_local <  $mid)                     AS g1,
                count(*) FILTER (WHERE end_time_local <  $mid AND outcome = 'win') AS w1,
                count(*) FILTER (WHERE end_time_local >= $mid)                     AS g2,
                count(*) FILTER (WHERE end_time_local >= $mid AND outcome = 'win') AS w2
-        FROM g WHERE opening_family IS NOT NULL GROUP BY 1""", {"mid": mid})
+        FROM f JOIN top USING (opening_family) GROUP BY 1""", {"mid": mid})
     n = T["improved_opening_min_games"]
     for r in rows:
         r["gain"] = r["w2"] / r["g2"] - r["w1"] / r["g1"] if r["g1"] and r["g2"] else None
@@ -229,13 +240,13 @@ def _record(con) -> dict:
     return {"overall": rate("true"), "as_white": rate("color = 'white'"), "as_black": rate("color = 'black'")}
 
 
-_OPENING_AGG = """
+_OPENING_AGG = _openings_with_top_line("{where}") + """
     SELECT opening_family AS family, count(*) AS games,
            count(*) FILTER (WHERE outcome = 'win')  AS w,
            count(*) FILTER (WHERE outcome = 'loss') AS l,
            count(*) FILTER (WHERE outcome = 'draw') AS d,
-           mode(opening_name) AS top_line
-    FROM g WHERE opening_family IS NOT NULL {where}
+           any_value(top.top_line) AS top_line
+    FROM f JOIN top USING (opening_family)
     GROUP BY 1
 """
 
@@ -247,7 +258,7 @@ def _opening(r: dict) -> dict:
 def _signature_openings(con) -> dict | None:
     out = {}
     for color in ("white", "black"):
-        r = _one(con, _OPENING_AGG.format(where=f"AND color = '{color}'") + " ORDER BY games DESC LIMIT 1")
+        r = _one(con, _OPENING_AGG.format(where=f"AND color = '{color}'") + " ORDER BY games DESC, family LIMIT 1")
         out[f"as_{color}"] = _opening(r) if r else None
     return out if any(out.values()) else None
 
@@ -256,11 +267,13 @@ def _best_and_worst_openings(con) -> dict | None:
     rows = _rows(con, _OPENING_AGG.format(where="") + " HAVING count(*) >= $n", {"n": T["opening_min_games"]})
     if len(rows) < 2:
         return None
-    ranked = sorted(rows, key=lambda r: (r["w"] / r["games"], r["games"]))
+    # Equal rates: best has more games, worst fewer; then A-Z, so ties can't flip between runs.
+    best = min(rows, key=lambda r: (-r["w"] / r["games"], -r["games"], r["family"]))
+    worst = min(rows, key=lambda r: (r["w"] / r["games"], r["games"], r["family"]))
     return {
         "min_games": T["opening_min_games"],
-        "best": _opening(ranked[-1]),
-        "worst": _opening(ranked[0]),
+        "best": _opening(best),
+        "worst": _opening(worst),
     }
 
 
