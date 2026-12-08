@@ -37,6 +37,7 @@
     "nullable_date": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
     "time_class": { "enum": ["bullet", "blitz", "rapid", "daily"] },
     "share": { "type": "number", "minimum": 0, "maximum": 1 },
+    "piece": { "enum": ["king", "queen", "rook", "bishop", "knight", "pawn"] },
     "nullable_share": { "anyOf": [{ "$ref": "#/$defs/share" }, { "type": "null" }] },
 
     "rate": {
@@ -98,6 +99,31 @@
       ]
     },
 
+    "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$", "description": "Local calendar month, YYYY-MM" },
+
+    "best_month_entry": {
+      "description": "One local month in the hero time class.",
+      "type": "object",
+      "required": ["month", "rating_gain", "win_rate", "games"],
+      "additionalProperties": false,
+      "properties": {
+        "month": { "$ref": "#/$defs/month" },
+        "rating_gain": { "type": "integer", "description": "Last rating of the month minus the last rating before it (the first rating of the month, for the first month)" },
+        "win_rate": { "$ref": "#/$defs/share" },
+        "games": { "type": "integer", "minimum": 1, "description": "Rated games in the hero time class that month" }
+      }
+    },
+
+    "half": {
+      "type": "object",
+      "required": ["games", "win_rate"],
+      "additionalProperties": false,
+      "properties": {
+        "games": { "type": "integer", "minimum": 1 },
+        "win_rate": { "$ref": "#/$defs/share" }
+      }
+    },
+
     "endings": {
       "type": "object",
       "required": ["checkmate", "resignation", "timeout", "abandonment", "other"],
@@ -114,9 +140,9 @@
     "slides": {
       "type": "object",
       "required": [
-        "intro", "formats", "record", "rating_journey", "signature_openings",
-        "best_and_worst_openings", "when_you_play", "streaks", "giant_slayer",
-        "rival", "how_games_end", "clutch", "accuracy", "persona"
+        "intro", "formats", "record", "rating_journey", "progress", "signature_openings",
+        "best_and_worst_openings", "when_you_play", "streaks", "opponents", "giant_slayer",
+        "rival", "how_games_end", "checkmate_signature", "clutch", "accuracy", "persona"
       ],
       "additionalProperties": false,
       "properties": {
@@ -227,6 +253,58 @@
           ]
         },
 
+        "progress": {
+          "description": "How the player improved over the year (since 1.1.0). Null when both parts are null.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["best_month", "most_improved_opening"],
+              "additionalProperties": false,
+              "properties": {
+                "best_month": {
+                  "description": "Best local months in the hero time class (the biggest absolute rating change, as on the rating slide). Null if fewer than best_month_min_months months have >= best_month_min_rated_games rated games in it.",
+                  "anyOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "required": ["time_class", "by_rating", "by_win_rate"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "time_class": { "$ref": "#/$defs/time_class" },
+                        "by_rating": { "$ref": "#/$defs/best_month_entry", "description": "Biggest rating gain, among months with >= best_month_min_rated_games rated games" },
+                        "by_win_rate": {
+                          "description": "Best win rate among months with >= best_month_win_rate_min_games games. Null if none.",
+                          "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/best_month_entry" }]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "most_improved_opening": {
+                  "description": "Family with the biggest win-rate gain from the first half of the player's active period to the second (split at the midpoint between their first and last game). Needs >= improved_opening_min_games in each half and a gain >= improved_opening_min_gain. Null if none qualifies.",
+                  "anyOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "required": ["family", "top_line", "gain", "split_date", "first_half", "second_half"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "family": { "type": "string" },
+                        "top_line": { "type": "string", "description": "Most played full name in that family over the year" },
+                        "gain": { "type": "number", "description": "second_half.win_rate - first_half.win_rate (0-1 scale)" },
+                        "split_date": { "$ref": "#/$defs/date", "description": "Local date of the midpoint" },
+                        "first_half": { "$ref": "#/$defs/half" },
+                        "second_half": { "$ref": "#/$defs/half" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+
         "signature_openings": {
           "description": "Most played opening family as White and as Black.",
           "anyOf": [
@@ -326,6 +404,23 @@
           ]
         },
 
+        "opponents": {
+          "description": "Who the player faced (since 1.1.0). Usernames compared in lowercase. Null under min_games_total.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["distinct_opponents", "repeat_opponents", "one_off_share"],
+              "additionalProperties": false,
+              "properties": {
+                "distinct_opponents": { "type": "integer", "minimum": 1 },
+                "repeat_opponents": { "type": "integer", "minimum": 0, "description": "Opponents faced 2 or more times" },
+                "one_off_share": { "$ref": "#/$defs/share", "description": "Share of games against someone faced only once" }
+              }
+            }
+          ]
+        },
+
         "giant_slayer": {
           "description": "Biggest rating gap beaten (>= giant_slayer_min_gap). Null if none.",
           "anyOf": [
@@ -366,6 +461,35 @@
                   "type": "object",
                   "description": "Raw Chess.com draw codes -> count, e.g. repetition, stalemate, agreed",
                   "additionalProperties": { "type": "integer" }
+                }
+              }
+            }
+          ]
+        },
+
+        "checkmate_signature": {
+          "description": "Which piece delivered mate in each checkmate win (since 1.1.0): the piece that moved on the final move. Promotions count as pawn, castling as rook. Null under checkmate_min_mates.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["total", "top_piece", "by_piece"],
+              "additionalProperties": false,
+              "properties": {
+                "total": { "type": "integer", "minimum": 1 },
+                "top_piece": { "$ref": "#/$defs/piece", "description": "Most mates; ties go queen, rook, bishop, knight, pawn, king" },
+                "by_piece": {
+                  "type": "object",
+                  "required": ["king", "queen", "rook", "bishop", "knight", "pawn"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "king": { "type": "integer", "minimum": 0 },
+                    "queen": { "type": "integer", "minimum": 0 },
+                    "rook": { "type": "integer", "minimum": 0 },
+                    "bishop": { "type": "integer", "minimum": 0 },
+                    "knight": { "type": "integer", "minimum": 0 },
+                    "pawn": { "type": "integer", "minimum": 0 }
+                  }
                 }
               }
             }

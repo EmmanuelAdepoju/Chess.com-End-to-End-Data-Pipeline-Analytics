@@ -17,18 +17,23 @@ from app.main import create_app  # noqa: E402
 from app.wrapped import WrappedService  # noqa: E402
 from chess_pipeline.extract import ChessComClient  # noqa: E402
 
-SAMPLE = REPO_ROOT / "dev_files" / "Data" / "2024-01" / "games.json"
+DATA = REPO_ROOT / "dev_files" / "Data"  # recorded 2024 archive months, 2024-MM/games.json
 EXAMPLES = REPO_ROOT / "pipeline" / "contracts" / "examples"
 BASE = "https://api.chess.com/pub/player"
 
 
 class FakeChessCom:
-    """rhythmbear1 has one archive month (the 2024-01 sample); everyone else is unknown."""
+    """rhythmbear1 has the recorded 2024 archive months in `months` (default: only
+    January, the sample most tests count calls against); everyone else is unknown.
+    Set months = (1, 2, 3, 4) to serve what contracts/examples/full.json is built from."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
-        self.games = json.loads(SAMPLE.read_text())
+        self.months: tuple[int, ...] = (1,)
         self.down = False
+
+    def month_url(self, m: int) -> str:
+        return f"{BASE}/rhythmbear1/games/2024/{m:02d}"
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -38,9 +43,11 @@ class FakeChessCom:
         if url == f"{BASE}/rhythmbear1":
             return httpx.Response(200, json={"username": "rhythmbear1"})
         if url == f"{BASE}/rhythmbear1/games/archives":
-            return httpx.Response(200, json={"archives": [f"{BASE}/rhythmbear1/games/2024/01"]})
-        if url == f"{BASE}/rhythmbear1/games/2024/01":
-            return httpx.Response(200, json={"games": self.games}, headers={"etag": 'W/"x"'})
+            return httpx.Response(200, json={"archives": [self.month_url(m) for m in self.months]})
+        for m in self.months:
+            if url == self.month_url(m):
+                games = json.loads((DATA / f"2024-{m:02d}" / "games.json").read_text())
+                return httpx.Response(200, json={"games": games}, headers={"etag": 'W/"x"'})
         return httpx.Response(404, json={"code": 0, "message": "not found"})
 
 

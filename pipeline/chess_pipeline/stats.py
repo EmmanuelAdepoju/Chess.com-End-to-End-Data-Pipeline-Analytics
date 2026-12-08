@@ -12,7 +12,7 @@ import pyarrow as pa
 
 from .transform import build_dim_openings, build_dim_results
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "1.1.0"
 
 THRESHOLDS = {
     "min_games_total": 10,            # below this, only intro + record are shown
@@ -26,6 +26,12 @@ THRESHOLDS = {
     "clutch_seconds": 5,
     "accuracy_min_reviewed": 10,
     "rating_series_max_points": 60,
+    "best_month_min_months": 2,       # months with enough rated games in the hero time class
+    "best_month_min_rated_games": 10, # per month, to count for best_month
+    "best_month_win_rate_min_games": 20,
+    "improved_opening_min_games": 8,  # per half of the year
+    "improved_opening_min_gain": 0.05,
+    "checkmate_min_mates": 5,
 }
 
 LIVE_CLASSES = ("bullet", "blitz", "rapid")
@@ -141,6 +147,74 @@ def _rating_journey(con) -> dict | None:
             "series": [{"date": _iso(p["d"]), "rating": p["rating"]} for p in series],
         })
     return {"main_time_class": out[0]["time_class"], "by_time_class": out}
+
+
+def hero_time_class(rating_journey: dict) -> str:
+    """The rating slide's hero: biggest absolute change; a tie keeps the class with more games."""
+    return sorted(rating_journey["by_time_class"], key=lambda t: -abs(t["change"]))[0]["time_class"]
+
+
+def _best_month(con, rating_journey: dict | None) -> dict | None:
+    if rating_journey is None:
+        return None
+    hero = hero_time_class(rating_journey)
+    months = _rows(con, """
+        SELECT strftime(end_time_local, '%Y-%m') AS month, count(*) AS games,
+               count(*) FILTER (WHERE outcome = 'win') AS w,
+               arg_min(rating, end_time_utc) AS first_rating,
+               arg_max(rating, end_time_utc) AS last_rating
+        FROM g WHERE rated AND time_class = $t GROUP BY 1 ORDER BY 1""", {"t": hero})
+    for i, m in enumerate(months):  # gain vs the last rating before this month
+        m["rating_gain"] = m["last_rating"] - (months[i - 1]["last_rating"] if i else m["first_rating"])
+    entry = lambda m: {  # noqa: E731
+        "month": m["month"], "rating_gain": m["rating_gain"],
+        "win_rate": round(m["w"] / m["games"], 4), "games": m["games"],
+    }
+    rated = [m for m in months if m["games"] >= T["best_month_min_rated_games"]]
+    if len(rated) < T["best_month_min_months"]:
+        return None
+    # max() keeps the first of equals, and months are oldest first.
+    by_rating = max(rated, key=lambda m: (m["rating_gain"], m["games"]))
+    busy = [m for m in months if m["games"] >= T["best_month_win_rate_min_games"]]
+    by_win_rate = max(busy, key=lambda m: (m["w"] / m["games"], m["games"])) if busy else None
+    return {
+        "time_class": hero,
+        "by_rating": entry(by_rating),
+        "by_win_rate": entry(by_win_rate) if by_win_rate else None,
+    }
+
+
+def _most_improved_opening(con) -> dict | None:
+    span = _one(con, "SELECT min(end_time_local) AS a, max(end_time_local) AS b FROM g")
+    mid = span["a"] + (span["b"] - span["a"]) / 2  # middle of the player's year, not 1 July
+    rows = _rows(con, """
+        SELECT opening_family AS family, mode(opening_name) AS top_line,
+               count(*) FILTER (WHERE end_time_local <  $mid)                     AS g1,
+               count(*) FILTER (WHERE end_time_local <  $mid AND outcome = 'win') AS w1,
+               count(*) FILTER (WHERE end_time_local >= $mid)                     AS g2,
+               count(*) FILTER (WHERE end_time_local >= $mid AND outcome = 'win') AS w2
+        FROM g WHERE opening_family IS NOT NULL GROUP BY 1""", {"mid": mid})
+    n = T["improved_opening_min_games"]
+    for r in rows:
+        r["gain"] = r["w2"] / r["g2"] - r["w1"] / r["g1"] if r["g1"] and r["g2"] else None
+    ok = [r for r in rows if r["g1"] >= n and r["g2"] >= n
+          and round(r["gain"], 9) >= T["improved_opening_min_gain"]]  # round: 0.05 must not read as 0.0499..
+    if not ok:
+        return None
+    best = min(ok, key=lambda r: (-r["gain"], -(r["g1"] + r["g2"]), r["family"]))
+    return {
+        "family": best["family"],
+        "top_line": best["top_line"],
+        "gain": round(best["gain"], 4),
+        "split_date": _iso(mid.date()),
+        "first_half": {"games": best["g1"], "win_rate": round(best["w1"] / best["g1"], 4)},
+        "second_half": {"games": best["g2"], "win_rate": round(best["w2"] / best["g2"], 4)},
+    }
+
+
+def _progress(con, rating_journey: dict | None) -> dict | None:
+    out = {"best_month": _best_month(con, rating_journey), "most_improved_opening": _most_improved_opening(con)}
+    return out if any(out.values()) else None
 
 
 def _record(con) -> dict:
@@ -280,6 +354,53 @@ def _rival(con) -> dict | None:
     return {"opponent": r["opponent"], **_rate(r["w"], r["l"], r["d"])}
 
 
+def _opponents(con) -> dict:
+    r = _one(con, """
+        WITH o AS (SELECT lower(opponent_username) AS opp, count(*) AS n FROM g GROUP BY 1)
+        SELECT count(*) AS distinct_opponents,
+               count(*) FILTER (WHERE n >= 2) AS repeat_opponents,
+               coalesce(sum(n) FILTER (WHERE n = 1), 0) AS one_off_games,
+               sum(n) AS games
+        FROM o""")
+    return {
+        "distinct_opponents": r["distinct_opponents"],
+        "repeat_opponents": r["repeat_opponents"],
+        "one_off_share": round(r["one_off_games"] / r["games"], 4),
+    }
+
+
+PIECES = ("king", "queen", "rook", "bishop", "knight", "pawn")
+_PIECE_LETTER = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight"}
+_TOP_PIECE_ORDER = ("queen", "rook", "bishop", "knight", "pawn", "king")  # breaks ties
+
+
+def mating_piece(san: str) -> str:
+    """The piece that moved in a SAN move. Promotions count as pawn, castling as rook."""
+    move = san.rstrip("+#!?")
+    if move.startswith(("O-O", "0-0")):
+        return "rook"
+    return _PIECE_LETTER.get(move[:1], "pawn")
+
+
+def _last_san(moves: str | None) -> str | None:
+    """Last move of a numbered move string ("1. e4 e5 2. Qh5 ...")."""
+    tokens = [t for t in (moves or "").split() if not t.rstrip(".").isdigit()]
+    return tokens[-1] if tokens else None
+
+
+def _checkmate_signature(con) -> dict | None:
+    counts = dict.fromkeys(PIECES, 0)
+    for (moves,) in con.sql("SELECT moves FROM g WHERE outcome = 'win' AND opponent_result_code = 'checkmated'").fetchall():
+        san = _last_san(moves)
+        if san:
+            counts[mating_piece(san)] += 1
+    total = sum(counts.values())
+    if total < T["checkmate_min_mates"]:
+        return None
+    top = max(_TOP_PIECE_ORDER, key=lambda p: counts[p])  # max() keeps the first of equals
+    return {"total": total, "top_piece": top, "by_piece": counts}
+
+
 _HOW = {"checkmated": "checkmate", "resigned": "resignation", "timeout": "timeout", "abandoned": "abandonment"}
 
 
@@ -366,8 +487,8 @@ def _persona(con, s: dict) -> dict:
 
 # ---------------------------------------------------------------- entry point
 
-def build_wrapped(fact: pa.Table, username: str, year: int, tz: str) -> dict:
-    """Wrapped payload for one user and year. `fact` is fact_games rows for that user."""
+def open_games(fact: pa.Table, year: int) -> duckdb.DuckDBPyConnection:
+    """A connection with view `g`: the fact rows of one local year, joined to the dims."""
     con = duckdb.connect()
     con.register("fact", fact)
     con.register("dim_results", build_dim_results(con))
@@ -379,6 +500,12 @@ def build_wrapped(fact: pa.Table, username: str, year: int, tz: str) -> dict:
         JOIN dim_results r USING (result_code)
         LEFT JOIN dim_openings o USING (opening_id)
         WHERE year(f.end_time_local) = {int(year)}""")  # views can't take parameters
+    return con
+
+
+def build_wrapped(fact: pa.Table, username: str, year: int, tz: str) -> dict:
+    """Wrapped payload for one user and year. `fact` is fact_games rows for that user."""
+    con = open_games(fact, year)
 
     span = _one(con, "SELECT count(*) AS n, min(end_time_local) AS a, max(end_time_local) AS b FROM g")
     payload = {
@@ -403,16 +530,20 @@ def build_wrapped(fact: pa.Table, username: str, year: int, tz: str) -> dict:
         "formats": _formats(con),
         "record": _record(con),
         "rating_journey": _rating_journey(con) if enough else None,
+        "progress": None,  # needs rating_journey, filled below
         "signature_openings": _signature_openings(con) if enough else None,
         "best_and_worst_openings": _best_and_worst_openings(con) if enough else None,
         "when_you_play": _when_you_play(con) if enough else None,
         "streaks": _streaks(con) if enough else None,
+        "opponents": _opponents(con) if enough else None,
         "giant_slayer": _giant_slayer(con) if enough else None,
         "rival": _rival(con) if enough else None,
         "how_games_end": _how_games_end(con) if enough else None,
+        "checkmate_signature": _checkmate_signature(con) if enough else None,
         "clutch": _clutch(con) if enough else None,
         "accuracy": _accuracy(con) if enough else None,
     }
+    slides["progress"] = _progress(con, slides["rating_journey"]) if enough else None
     slides["persona"] = _persona(con, slides) if enough else None
     payload["slides"] = slides
     return payload

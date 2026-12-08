@@ -1,6 +1,6 @@
 {
-  "contract_version": "1.0.0",
-  "generated_at": "2026-12-04T08:56:27+00:00",
+  "contract_version": "1.1.0",
+  "generated_at": "2026-12-08T13:18:19+00:00",
   "player": {
     "username": "rhythmbear1",
     "timezone": "Africa/Lagos",
@@ -19,7 +19,13 @@
     "rival_min_games": 3,
     "clutch_seconds": 5,
     "accuracy_min_reviewed": 10,
-    "rating_series_max_points": 60
+    "rating_series_max_points": 60,
+    "best_month_min_months": 2,
+    "best_month_min_rated_games": 10,
+    "best_month_win_rate_min_games": 20,
+    "improved_opening_min_games": 8,
+    "improved_opening_min_gain": 0.05,
+    "checkmate_min_mates": 5
   },
   "slides": {
     "intro": {
@@ -254,6 +260,7 @@
         }
       ]
     },
+    "progress": null,
     "signature_openings": {
       "as_white": {
         "family": "Scotch Game",
@@ -329,6 +336,11 @@
       },
       "tilt": null
     },
+    "opponents": {
+      "distinct_opponents": 65,
+      "repeat_opponents": 0,
+      "one_off_share": 1.0
+    },
     "giant_slayer": null,
     "rival": null,
     "how_games_end": {
@@ -347,6 +359,18 @@
         "other": 0
       },
       "draws_by": {}
+    },
+    "checkmate_signature": {
+      "total": 9,
+      "top_piece": "queen",
+      "by_piece": {
+        "king": 0,
+        "queen": 5,
+        "rook": 4,
+        "bishop": 0,
+        "knight": 0,
+        "pawn": 0
+      }
     },
     "clutch": {
       "clutch_seconds": 5,

@@ -219,7 +219,7 @@ the separate warehouse) are what v2 does.
 
 | Path | What |
 |---|---|
-| [`pipeline/`](pipeline/) | Chess.com client, star schema transform, Wrapped and weekly-report builders, data contracts. 78 tests |
+| [`pipeline/`](pipeline/) | Chess.com client, star schema transform, Wrapped and weekly-report builders, data contracts. 112 tests |
 | [`api/`](api/) | FastAPI service (`wrapped-api`) and the private worker (`wrapped-worker`). 104 tests |
 | [`web/`](web/) | The site: landing, loading, the Wrapped, empty and error states, video download and share, weekly sign-up, privacy page |
 | [`video/`](video/) | Remotion compositions shared by the site's player and the render service |
@@ -228,7 +228,7 @@ the separate warehouse) are what v2 does.
 | [`design/`](design/) | Source of the design canvas (look and copy) |
 | [`docs/`](docs/) | [Handoff notes and decisions](docs/HANDOFF.md) and an [illustrated architecture guide](docs/architecture/index.html) |
 | [`airflow/`](airflow/README.md) | Version 1 (Airflow, Azure, Postgres, Power BI). Reference only |
-| [`dev_files/Data/2024-01/games.json`](dev_files/Data/2024-01/games.json) | One real archive month (514 games), the fixture for every test |
+| [`dev_files/Data/`](dev_files/Data/) | Real archive months, Jan–Apr 2024 (514 games in January), the fixtures for the tests and contract examples |
 
 Each folder has its own README with the details.
 

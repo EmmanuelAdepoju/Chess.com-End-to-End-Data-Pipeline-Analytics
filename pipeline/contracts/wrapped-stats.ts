@@ -1,6 +1,6 @@
 // TypeScript mirror of wrapped_stats.schema.json, for the web slides and the
 // Remotion video. The JSON Schema is the source of truth; keep this in sync.
-// Contract version 1.0.0
+// Contract version 1.1.0
 
 export type TimeClass = "bullet" | "blitz" | "rapid" | "daily";
 export type Color = "white" | "black";
@@ -27,13 +27,16 @@ export interface Slides {
   formats: Formats;
   record: RecordSlide;
   rating_journey: RatingJourney | null;
+  progress: Progress | null; // since 1.1.0
   signature_openings: SignatureOpenings | null;
   best_and_worst_openings: BestAndWorstOpenings | null;
   when_you_play: WhenYouPlay | null;
   streaks: Streaks | null;
+  opponents: Opponents | null; // since 1.1.0
   giant_slayer: (GameRef & { rating_gap: number }) | null;
   rival: (Rate & { opponent: string }) | null;
   how_games_end: HowGamesEnd | null;
+  checkmate_signature: CheckmateSignature | null; // since 1.1.0
   clutch: Clutch | null;
   accuracy: Accuracy | null;
   persona: Persona | null;
@@ -96,6 +99,31 @@ export interface RatingJourney {
   }[];
 }
 
+export interface BestMonthEntry {
+  month: string; // "2024-03", local calendar month
+  rating_gain: number; // last rating of the month - last rating before it
+  win_rate: number; // 0..1
+  games: number; // rated games in the hero time class
+}
+
+export interface Progress {
+  /** null if fewer than 2 months have >= 10 rated games in the hero time class */
+  best_month: {
+    time_class: TimeClass; // the rating slide's hero (biggest absolute change)
+    by_rating: BestMonthEntry;
+    by_win_rate: BestMonthEntry | null; // null if no month has >= 20 games
+  } | null;
+  /** null if no family has >= 8 games in each half and a gain >= 0.05 */
+  most_improved_opening: {
+    family: string;
+    top_line: string;
+    gain: number; // second_half.win_rate - first_half.win_rate
+    split_date: ISODate; // midpoint between the first and last game
+    first_half: { games: number; win_rate: number };
+    second_half: { games: number; win_rate: number };
+  } | null;
+}
+
 export interface SignatureOpenings {
   as_white: Opening | null;
   as_black: Opening | null;
@@ -132,6 +160,20 @@ export interface Streaks {
     games_after_loss: number;
     tilt_gap: number; // > 0 tilts after a loss, < 0 bounces back
   } | null;
+}
+
+export interface Opponents {
+  distinct_opponents: number; // usernames compared in lowercase
+  repeat_opponents: number; // faced 2+ times
+  one_off_share: number; // 0..1, games against someone faced once
+}
+
+export type Piece = "king" | "queen" | "rook" | "bishop" | "knight" | "pawn";
+
+export interface CheckmateSignature {
+  total: number;
+  top_piece: Piece; // ties: queen, rook, bishop, knight, pawn, king
+  by_piece: Record<Piece, number>; // promotions count as pawn, castling as rook
 }
 
 export interface Endings {
